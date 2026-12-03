@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (Neo's final brand showcase feedback, 2026-12-03)
+
+- **The brand showcase is sorted by popularity.** `showcase_orderby()` in `inc/brand-page.php` sets the showcase's default sorting to popularity, whatever the shop's default sorting is. The KWV Enhancements plugin then moves the products chosen under the brand's new "Products shown first" field to the front, in the order set there. A brand with nothing chosen is sorted by popularity only.
+- **Long awards rows are a slider.** With more than six awards, `assets/js/brand-slider.js` turns the `kwv/brand-awards` row into a Swiper slider between two small arrows ("Previous awards" / "Next awards"). Each click moves one view's worth of awards, and the arrows disappear if everything fits. Six or fewer stay a plain row. Styles in `assets/styles/woocommerce-brand-page.css`.
+- **"Continue to Shop" is hidden for products that aren't sold online.** The button group in `patterns/woo-brand-archive.php` now has the class `kwv-continue-shopping`. `brand-slider.js` hides it, keeping its space so the page doesn't jump, while the product on screen shows the plugin's "Product Not Available Online" note. The plugin removes it entirely when no product on the showcase is sold online. The note is styled in `woocommerce-brand-page.css`.
+
 ### Added (brand shop + brand showcase, 2026-11-24)
 
 - **Each brand now has two pages: a brand shop and a brand showcase.** Agreed with KWV on 2026-11-23.

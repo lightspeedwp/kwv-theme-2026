@@ -307,6 +307,22 @@ function products_per_page( $per_page ) {
 add_filter( 'loop_shop_per_page', __NAMESPACE__ . '\products_per_page', 20 );
 
 /**
+ * Sort a brand showcase by popularity, whatever the shop's default sorting.
+ *
+ * The slider's Product Collection inherits the main query, so this is its
+ * order. The KWV Enhancements plugin then moves the products chosen under the
+ * brand's "Products shown first" to the front (its Brands module). A
+ * `?orderby=` in the URL still wins, as on any WooCommerce archive.
+ *
+ * @param string $orderby The default catalogue sorting.
+ * @return string
+ */
+function showcase_orderby( $orderby ) {
+	return is_brand_page() ? 'popularity' : $orderby;
+}
+add_filter( 'woocommerce_default_catalog_orderby', __NAMESPACE__ . '\showcase_orderby', 20 );
+
+/**
  * Flag that scripting is available, before first paint.
  *
  * The stylesheet hides every product but the first only under this class, so
@@ -383,13 +399,15 @@ function enqueue_assets() {
 		SCRIPT_HANDLE,
 		'kwvBrandSlider',
 		array(
-			'previous'   => __( 'Previous product', 'kwv' ),
-			'next'       => __( 'Next product', 'kwv' ),
-			'thumbnails' => __( 'Choose a product', 'kwv' ),
+			'previous'       => __( 'Previous product', 'kwv' ),
+			'next'           => __( 'Next product', 'kwv' ),
+			'previousAwards' => __( 'Previous awards', 'kwv' ),
+			'nextAwards'     => __( 'Next awards', 'kwv' ),
+			'thumbnails'     => __( 'Choose a product', 'kwv' ),
 			/* translators: %s: product name. */
-			'show'       => __( 'Show %s', 'kwv' ),
+			'show'           => __( 'Show %s', 'kwv' ),
 			/* translators: 1: slide number, 2: number of slides. */
-			'slide'      => __( 'Product {{index}} of {{slidesLength}}', 'kwv' ),
+			'slide'          => __( 'Product {{index}} of {{slidesLength}}', 'kwv' ),
 		)
 	);
 }

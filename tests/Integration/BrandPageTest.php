@@ -12,6 +12,7 @@ use Kwv\BrandPage as B;
 /**
  * @covers ::Kwv\BrandPage\is_brand_page
  * @covers ::Kwv\BrandPage\products_per_page
+ * @covers ::Kwv\BrandPage\showcase_orderby
  * @covers ::Kwv\BrandPage\print_js_flag
  * @covers ::Kwv\BrandPage\enqueue_assets
  * @covers ::Kwv\BrandPage\clean_product_description
@@ -86,6 +87,21 @@ final class BrandPageTest extends TestCase {
 		$this->goToBrand();
 
 		$this->assertSame( B\MAX_PRODUCTS, apply_filters( 'loop_shop_per_page', 16 ) );
+	}
+
+	public function test_the_showcase_is_sorted_by_popularity(): void {
+		$this->goToBrand();
+
+		$this->assertSame( 'popularity', apply_filters( 'woocommerce_default_catalog_orderby', 'menu_order' ) );
+		$this->assertSame( 'popularity', B\showcase_orderby( 'date' ) );
+	}
+
+	public function test_other_pages_keep_the_shops_default_sorting(): void {
+		$this->go_to( get_term_link( $this->makeTerm( 'product_brand' ) ) );
+		$this->assertSame( 'menu_order', B\showcase_orderby( 'menu_order' ), 'The brand shop.' );
+
+		$this->go_to( get_term_link( $this->makeTerm( 'product_cat' ) ) );
+		$this->assertSame( 'date', B\showcase_orderby( 'date' ) );
 	}
 
 	public function test_other_archives_keep_the_shop_per_page_value(): void {
@@ -181,6 +197,8 @@ final class BrandPageTest extends TestCase {
 		$this->assertStringContainsString( 'var kwvBrandSlider = ', $data );
 		$this->assertStringContainsString( '"previous":"Previous product"', $data );
 		$this->assertStringContainsString( '"next":"Next product"', $data );
+		$this->assertStringContainsString( '"previousAwards":"Previous awards"', $data );
+		$this->assertStringContainsString( '"nextAwards":"Next awards"', $data );
 		$this->assertStringContainsString( '"thumbnails":"Choose a product"', $data );
 		$this->assertStringContainsString( '"show":"Show %s"', $data );
 		$this->assertStringContainsString( '"slide":"Product {{index}} of {{slidesLength}}"', $data );

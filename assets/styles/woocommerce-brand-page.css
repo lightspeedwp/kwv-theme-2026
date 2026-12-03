@@ -206,6 +206,22 @@
 	display: none;
 }
 
+/* A product sold only on the brand's own site: the KWV Enhancements plugin
+   puts this note where the price and Add to Cart would be. Same weight as the
+   stock line. */
+.kwv-brand-slide__unavailable {
+	margin: 0;
+	color: var(--wp--preset--color--contrast);
+	font-size: var(--wp--preset--font-size--200);
+	font-weight: var(--wp--custom--font-weight--semi-bold);
+}
+
+/* "Continue to Shop" while such a product is on screen (brand-slider.js).
+   Kept in the layout so the page below doesn't jump between products. */
+.kwv-continue-shopping.is-unavailable {
+	visibility: hidden;
+}
+
 /* --- Arrows (created by brand-slider.js) -------------------------------- */
 
 .kwv-brand-slider__arrow {
@@ -333,10 +349,80 @@
 	height: clamp(3rem, 4vw, 3.75rem);
 }
 
+/* --- Awards slider (more than six awards; created by brand-slider.js) ---- */
+
+.kwv-brand-awards--slider {
+	display: flex;
+	align-items: center;
+	gap: var(--wp--preset--spacing--5);
+}
+
+.kwv-brand-awards__viewport {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+/* One row, sized by the images; outranks core's flex layout (0,1,0) and the
+   right-aligned wrapping row above. */
+.kwv-brand-awards--slider .kwv-brand-awards__viewport > .swiper-wrapper {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	gap: 0;
+}
+
+.kwv-brand-awards--slider .kwv-brand-awards__item.swiper-slide {
+	width: auto;
+	height: auto;
+}
+
+.kwv-brand-awards__arrow {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--wp--preset--color--neutral-600);
+	cursor: pointer;
+	transition: color 0.2s ease;
+}
+
+.kwv-brand-awards__arrow svg {
+	width: 0.75rem;
+	height: 1.5rem;
+}
+
+.kwv-brand-awards__arrow--next svg {
+	transform: scaleX(-1);
+}
+
+.kwv-brand-awards__arrow:is(:hover, :focus-visible) {
+	color: var(--wp--preset--color--contrast);
+}
+
+.kwv-brand-awards__arrow:focus-visible {
+	outline: 2px solid var(--wp--preset--color--contrast);
+	outline-offset: 2px;
+}
+
+.kwv-brand-awards__arrow.swiper-button-disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+/* All the awards fit after all (a wide screen): no arrows. */
+.kwv-brand-awards__arrow.swiper-button-lock {
+	display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
 	.kwv-brand-slider__arrow,
-	.kwv-brand-slider__thumb {
+	.kwv-brand-slider__thumb,
+	.kwv-brand-awards__arrow {
 		transition: none;
 	}
 }

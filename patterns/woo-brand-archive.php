@@ -2,7 +2,7 @@
 /**
  * Title: Brand Archive
  * Slug: kwv/woo-brand-archive
- * Description: Brand showcase (/brand/…/showcase/; the home page brand carousels and every product link here) — the per-brand banner hero, the brand logo and introduction from the Brand's fields, a "Back to Home" link, a one-product-at-a-time slider of the brand's products (each slide is the editable "Brand Product Slide" template part), thumbnails, the brand's awards, social icons and website link, and a "Continue to Shop" button. Fields left blank on the Brand are not shown.
+ * Description: Brand showcase (/brand/…/showcase/; the home page brand carousels and every product link here) — the per-brand banner hero, the brand logo and introduction from the Brand's fields, a "Back to Home" link, a one-product-at-a-time slider of the brand's products (each slide is the editable "Brand Product Slide" template part), thumbnails, the brand's awards, social icons and website link, and a "Continue to Shop" button (hidden while a product that isn't sold online is on screen). Fields left blank on the Brand are not shown.
  * Categories: kwv/woocommerce
  * Keywords: brand, archive, slider, products, awards, woocommerce
  * Template Types: brand-showcase
@@ -84,8 +84,8 @@
 <!-- /wp:column --></div>
 <!-- /wp:columns -->
 
-<!-- wp:buttons {"metadata":{"name":"Continue To Shop"},"align":"wide","layout":{"type":"flex","justifyContent":"right"}} -->
-<div class="wp-block-buttons alignwide"><!-- wp:button {"className":"is-style-outline-dark"} -->
+<!-- wp:buttons {"metadata":{"name":"Continue To Shop"},"align":"wide","className":"kwv-continue-shopping","layout":{"type":"flex","justifyContent":"right"}} -->
+<div class="wp-block-buttons alignwide kwv-continue-shopping"><!-- wp:button {"className":"is-style-outline-dark"} -->
 <div class="wp-block-button is-style-outline-dark"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( '/shop/' ); ?>"><?php esc_html_e( 'Continue to Shop', 'kwv' ); ?></a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons --></div>
