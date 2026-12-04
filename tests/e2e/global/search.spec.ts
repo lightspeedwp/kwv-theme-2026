@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures';
+import { test, expect, SHOWCASE_ONLY } from '../fixtures';
 
 /**
  * NAV-03 — Search dropdown opens and submits to a results page.
@@ -26,6 +26,8 @@ test.describe('Global search @global', () => {
 
   // SRCH-TC1 — live results dropdown (Advanced Woo Search). The dropdown is a
   // body-level portal (`.aws-search-result`), not a child of the header form.
+  // A branded product's link redirects to its brand showcase with that product
+  // selected (Estimate 3439); an unbranded one opens its own page.
   test('SRCH-TC1 header search shows live product results that open the product', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/shop/');
@@ -39,10 +41,28 @@ test.describe('Global search @global', () => {
     const first = results.locator('a[href*="/product/"]').first();
     await expect(first).toBeVisible();
 
-    const href = await first.getAttribute('href');
+    const href = (await first.getAttribute('href'))!;
     await first.click();
-    await expect(page).toHaveURL(href!);
+    await expect(page).toHaveURL(new RegExp(`^${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$|/brand/[^/]+/showcase/#product-\\d+$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    const showcase = /#product-(\d+)$/.exec(page.url());
+    if (showcase) {
+      // The showcase opens on the product that was searched for, once
+      // brand-slider.js has started (before that every slide is in the list).
+      await expect(page.locator('.kwv-brand-slider')).toHaveClass(/swiper-initialized/);
+      const active = page.locator('.kwv-brand-slider .wc-block-product:not([inert])');
+      await expect(active).toHaveClass(new RegExp(`\\bpost-${showcase[1]}\\b`));
+    }
+  });
+
+  // SRCH-TC2 — showcase products are never offered in search
+  test('SRCH-TC2 search never returns a showcase-only product', async ({ page, request }) => {
+    const api = await (await request.get(`/wp-json/wc/store/v1/products?search=${encodeURIComponent(SHOWCASE_ONLY.productName)}`)).json();
+    expect(api.map((p: { id: number }) => String(p.id))).not.toContain(SHOWCASE_ONLY.productId);
+
+    await page.goto(`/?s=${encodeURIComponent(SHOWCASE_ONLY.productName)}&post_type=product`);
+    await expect(page.locator(`a[href*="/product/${SHOWCASE_ONLY.productSlug}/"]`)).toHaveCount(0);
   });
 
   // NAV-TC5 — no results

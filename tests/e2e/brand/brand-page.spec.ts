@@ -1,4 +1,4 @@
-import { test, expect, waitForStoreApi } from '../fixtures';
+import { test, expect, waitForStoreApi, SHOWCASE_ONLY } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -15,7 +15,15 @@ import type { Locator, Page } from '@playwright/test';
  * Read-only apart from BRAND-TC7, which adds one product to a fresh guest cart.
  */
 const BRAND = process.env.KWV_BRAND_SLUG ?? 'kwv-brandy';
-const EMPTY_BRAND = process.env.KWV_EMPTY_BRAND_SLUG ?? 'wild-africa-cream';
+// KWV Van Der Hum was created on dev on 4 Dec 2026 with no brand content.
+const EMPTY_BRAND = process.env.KWV_EMPTY_BRAND_SLUG ?? 'kwv-van-der-hum';
+// Every product tagged `showcase` (not sold online).
+const SHOWCASE_ONLY_BRAND = SHOWCASE_ONLY.brand;
+// A brand with a "Products shown first" list (term meta kwv_brand_product_order).
+const ORDERED_BRAND = process.env.KWV_ORDERED_BRAND_SLUG ?? 'bug';
+// A brand with exactly six awards: the most that stay a plain row.
+const SIX_AWARDS_BRAND = process.env.KWV_SIX_AWARDS_BRAND_SLUG ?? '1792';
+
 
 const slider = (page: Page) => page.locator('.kwv-brand-slider');
 const slides = (page: Page) => page.locator('.kwv-brand-slider .wc-block-product');
@@ -32,6 +40,30 @@ async function openBrand(page: Page, slug: string): Promise<void> {
 /** Wait for brand-slider.js to have turned the list into a slider. */
 async function waitForSlider(page: Page): Promise<void> {
   await expect(slider(page)).toHaveClass(/swiper-initialized/);
+}
+
+/**
+ * Wait until the slider has finished moving. Swiper ignores a click on an
+ * arrow while a loop transition is still running, so a test that clicks again
+ * too soon sees the slider "stuck".
+ */
+async function settled(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      slider(page).evaluate((el) => {
+        const s = (el as HTMLElement & { swiper?: { animating: boolean } }).swiper;
+        return !!s && !s.animating;
+      }),
+    )
+    .toBe(true);
+}
+
+/** Move by an arrow, then wait for the move to finish. */
+async function go(page: Page, direction: 'next' | 'previous', expected: number): Promise<void> {
+  await settled(page);
+  await page.getByRole('button', { name: new RegExp(`^${direction} product$`, 'i') }).click();
+  await expect.poll(() => activeIndex(page)).toBe(expected);
+  await settled(page);
 }
 
 /**
@@ -52,13 +84,15 @@ async function box(locator: Locator) {
 }
 
 test.describe('Brand page @brand', () => {
-  // BRAND-TC1 — layout: breadcrumbs under the hero, no shop-archive chrome.
-  test('BRAND-TC1 shows the banner and breadcrumbs, without filters, results count or pagination', async ({ page }) => {
+  // BRAND-TC1 — layout: banner and "Back to Home" (breadcrumbs were dropped in
+  // the Nov 2026 redesign), no shop-archive chrome.
+  test('BRAND-TC1 shows the banner and Back to Home link, without filters, results count or pagination', async ({ page, baseURL }) => {
     await openBrand(page, BRAND);
 
-    const breadcrumbs = page.locator('.woocommerce-breadcrumb');
-    await expect(breadcrumbs).toBeVisible();
-    await expect(breadcrumbs.getByRole('link', { name: /home/i })).toBeVisible();
+    const home = page.getByRole('link', { name: /back to home/i });
+    await expect(home).toBeVisible();
+    expect(new URL((await home.getAttribute('href'))!, baseURL).pathname).toBe('/');
+    await expect(page.locator('.woocommerce-breadcrumb')).toHaveCount(0);
 
     await expect(page.locator('.kwv-shop-filters')).toHaveCount(0);
     await expect(page.locator('.wp-block-woocommerce-product-results-count')).toHaveCount(0);
@@ -77,7 +111,7 @@ test.describe('Brand page @brand', () => {
     await expect(awards).toHaveAttribute('role', 'group');
     const awardImages = awards.locator('img');
     expect(await awardImages.count()).toBeGreaterThan(0);
-    expect(await awardImages.count()).toBeLessThanOrEqual(8);
+    expect(await awardImages.count()).toBeLessThanOrEqual(100);
 
     // Every social icon that renders has a real https link that opens in a new tab.
     const socials = page.locator('.kwv-brand-links .wp-social-link a');
@@ -113,21 +147,17 @@ test.describe('Brand page @brand', () => {
     expect(await activeIndex(page)).toBe(0);
     await expect(thumbs(page).first()).toHaveAttribute('aria-current', 'true');
 
-    await page.getByRole('button', { name: /next product/i }).click();
-    await expect.poll(() => activeIndex(page)).toBe(1);
-
-    await page.getByRole('button', { name: /previous product/i }).click();
-    await expect.poll(() => activeIndex(page)).toBe(0);
+    await go(page, 'next', 1);
+    await go(page, 'previous', 0);
 
     // Endless: back from the first product goes to the last, and on again to the first.
-    await page.getByRole('button', { name: /previous product/i }).click();
-    await expect.poll(() => activeIndex(page)).toBe(count - 1);
-    await page.getByRole('button', { name: /next product/i }).click();
-    await expect.poll(() => activeIndex(page)).toBe(0);
+    await go(page, 'previous', count - 1);
+    await go(page, 'next', 0);
 
     await slider(page).scrollIntoViewIfNeeded();
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => activeIndex(page)).toBe(1);
+    await settled(page);
 
     // Thumbnails work by pointer and by keyboard.
     const last = count - 1;
@@ -135,9 +165,33 @@ test.describe('Brand page @brand', () => {
     await expect.poll(() => activeIndex(page)).toBe(last);
     await expect(thumbs(page).nth(last)).toHaveAttribute('aria-current', 'true');
 
+    await settled(page);
     await thumbs(page).first().focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => activeIndex(page)).toBe(0);
+  });
+
+  // BRAND-TC11 — a #product-ID link opens the slider on that product.
+  test('BRAND-TC11 a #product link selects that product, and changing the hash moves the slider', async ({ page }) => {
+    await openBrand(page, BRAND);
+    await waitForSlider(page);
+    const ids = await slides(page).evaluateAll((items) =>
+      items
+        .filter((i) => !i.classList.contains('swiper-slide-duplicate'))
+        .map((i) => ({ index: Number(i.getAttribute('data-swiper-slide-index')), id: /\bpost-(\d+)\b/.exec(i.className)?.[1] })),
+    );
+    test.skip(ids.length < 3, `${BRAND} needs at least three products`);
+    const target = ids.find((x) => x.index === 2)!;
+
+    await page.goto(`/brand/${BRAND}/showcase/#product-${target.id}`);
+    await waitForSlider(page);
+    await expect.poll(() => activeIndex(page)).toBe(2);
+    await expect(activeSlide(page)).toBeInViewport();
+
+    const other = ids.find((x) => x.index === 1)!;
+    await settled(page);
+    await page.evaluate((id) => (window.location.hash = `#product-${id}`), other.id);
+    await expect.poll(() => activeIndex(page)).toBe(1);
   });
 
   // BRAND-TC5 — slide content and order: price above Add to Cart.
@@ -234,6 +288,94 @@ test.describe('Brand page @brand', () => {
         expect(s.buttonShown).toBe(false);
       }
     }
+  });
+});
+
+test.describe('Brand showcase — products not sold online @brand', () => {
+  // BRAND-TC12 — showcase-tagged products: no price or cart, a note instead.
+  test('BRAND-TC12 showcase products show "Product Not Available Online" with no price, Add to Cart or Continue to Shop', async ({ page }) => {
+    await openBrand(page, SHOWCASE_ONLY_BRAND);
+    await waitForSlider(page);
+
+    const states = await slides(page).evaluateAll((items) =>
+      items.map((i) => ({
+        title: i.querySelector('.wp-block-post-title')?.textContent?.trim(),
+        note: i.querySelector('.kwv-brand-slide__unavailable')?.textContent?.trim() ?? '',
+        price: !!i.querySelector('.wc-block-components-product-price'),
+        button: !!i.querySelector('.wc-block-components-product-button'),
+        stock: !!i.querySelector('.wc-block-components-product-stock-indicator'),
+      })),
+    );
+    expect(states.length).toBeGreaterThan(0);
+    for (const s of states) {
+      expect(s.note, `${s.title} note`).toMatch(/product not available online/i);
+      expect(s.price, `${s.title} has no price`).toBe(false);
+      expect(s.button, `${s.title} has no Add to Cart`).toBe(false);
+      expect(s.stock, `${s.title} has no stock line`).toBe(false);
+    }
+    await expect(activeSlide(page).getByText(/product not available online/i)).toBeVisible();
+
+    // Every product here is showcase-only, so "Continue to Shop" is dropped.
+    await expect(page.locator('.kwv-continue-shopping').filter({ visible: true })).toHaveCount(0);
+  });
+
+  // BRAND-TC13 — a brand that sells online keeps "Continue to Shop".
+  test('BRAND-TC13 a brand with products for sale shows Continue to Shop, linking to the shop', async ({ page, baseURL }) => {
+    await openBrand(page, BRAND);
+    await waitForSlider(page);
+    const link = page.locator('.kwv-continue-shopping').getByRole('link', { name: /continue to shop/i });
+    await expect(link).toBeVisible();
+    await expect(page.locator('.kwv-continue-shopping')).not.toHaveClass(/is-unavailable/);
+    expect(new URL((await link.getAttribute('href'))!, baseURL).pathname).toMatch(/^\/shop\/?$/);
+  });
+
+  // BRAND-TC14 — a showcase product's own URL still lands on its showcase.
+  test('BRAND-TC14 a showcase product URL opens its brand showcase on that product', async ({ page }) => {
+    await page.goto(`/product/${SHOWCASE_ONLY.productSlug}/`);
+    await expect(page).toHaveURL(new RegExp(`/brand/${SHOWCASE_ONLY.brand}/showcase/#product-${SHOWCASE_ONLY.productId}$`));
+    await waitForSlider(page);
+    await expect(activeSlide(page)).toHaveClass(new RegExp(`\\bpost-${SHOWCASE_ONLY.productId}\\b`));
+  });
+});
+
+test.describe('Brand showcase — product order and awards @brand', () => {
+  // BRAND-TC15 — "Products shown first" puts the chosen products first, in order.
+  test('BRAND-TC15 the products chosen under "Products shown first" lead the slider, in the order set', async ({ page, request }) => {
+    const brandRes = await request.get(`/wp-json/wp/v2/product_brand?slug=${ORDERED_BRAND}&_fields=id`);
+    test.skip(!brandRes.ok() || !(await brandRes.json()).length, `${ORDERED_BRAND} not found`);
+
+    await openBrand(page, ORDERED_BRAND);
+    await waitForSlider(page);
+    const order = await slides(page).evaluateAll((items) =>
+      items
+        .filter((i) => !i.classList.contains('swiper-slide-duplicate'))
+        .sort((a, b) => Number(a.getAttribute('data-swiper-slide-index')) - Number(b.getAttribute('data-swiper-slide-index')))
+        .map((i) => Number(/\bpost-(\d+)\b/.exec(i.className)?.[1])),
+    );
+    // Set on dev by Neo (Bug: 155885, 164399, 166837, 158158). Products that are
+    // no longer published are skipped, so compare the order of those present.
+    const chosen: number[] = (process.env.KWV_ORDERED_BRAND_IDS ?? '155885,164399,166837,158158').split(',').map(Number);
+    const present = chosen.filter((id) => order.includes(id));
+    test.skip(present.length < 2, `fewer than two of ${ORDERED_BRAND}'s chosen products are published`);
+    expect(order.slice(0, present.length)).toEqual(present);
+  });
+
+  // BRAND-TC16 — awards: up to six in a row; more become a slider.
+  test('BRAND-TC16 six awards stay a plain row; more than six become a slider with arrows', async ({ page }) => {
+    await openBrand(page, SIX_AWARDS_BRAND);
+    const awards = page.locator('.kwv-brand-awards');
+    test.skip((await awards.count()) === 0, `${SIX_AWARDS_BRAND} has no awards`);
+    await expect(awards.locator('img')).toHaveCount(6);
+    await expect(awards).not.toHaveClass(/kwv-brand-awards--slider/);
+    await expect(page.getByRole('button', { name: /next awards/i })).toHaveCount(0);
+
+    const many = process.env.KWV_MANY_AWARDS_BRAND_SLUG;
+    test.skip(!many, 'No brand with more than six awards on this environment (set KWV_MANY_AWARDS_BRAND_SLUG to test the slider).');
+    await openBrand(page, many!);
+    await expect(page.locator('.kwv-brand-awards')).toHaveClass(/kwv-brand-awards--slider/);
+    const next = page.getByRole('button', { name: /next awards/i });
+    await expect(next).toBeVisible();
+    await next.click();
   });
 });
 

@@ -1,4 +1,4 @@
-import { test, expect, PRODUCT, visualMasks } from '../fixtures';
+import { test, expect, PRODUCT, SHOWCASE_BRAND, visualMasks } from '../fixtures';
 
 /**
  * VIS-01 — visual regression of the key templates with toHaveScreenshot.
@@ -18,7 +18,10 @@ import { test, expect, PRODUCT, visualMasks } from '../fixtures';
 const TEMPLATES = [
   { name: 'home', path: '/' },
   { name: 'shop', path: '/shop/' },
-  { name: 'product', path: `/product/${PRODUCT.slug}/` },
+  // Branded product URLs redirect to the brand showcase (Estimate 3439).
+  // Pinned to one product: the showcase sorts by popularity, so the first
+  // slide (and the page height) changes as orders come in.
+  { name: 'showcase', path: `/brand/${SHOWCASE_BRAND.slug}/showcase/#product-${PRODUCT.id}` },
   { name: 'about', path: '/about-us/' },
   { name: 'careers', path: '/careers/' },
   { name: 'news', path: '/news/' },

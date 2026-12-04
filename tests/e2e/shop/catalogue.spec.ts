@@ -1,4 +1,4 @@
-import { test, expect, BRAND, storeCategories } from '../fixtures';
+import { test, expect, BRAND, SHOWCASE_ONLY, cartButton, storeCategories } from '../fixtures';
 
 /**
  * Catalogue structure and shop archives.
@@ -42,8 +42,8 @@ test.describe('Catalogue @shop', () => {
     await expect(page.getByRole('button', { name: /add to cart/i }).first()).toBeVisible();
   });
 
-  // CAT-TC2 — brand archives list their products
-  test('CAT-TC2 brand archives list that brand’s products', async ({ page, request }) => {
+  // CAT-TC2 — brand shops list their products
+  test('CAT-TC2 brand shops list that brand’s products, and a purchasable one can be added', async ({ page, request }) => {
     const res = await request.get('/wp-json/wc/store/v1/products/brands?per_page=100');
     expect(res.ok()).toBeTruthy();
     const brands: { name: string; slug: string; count: number }[] = await res.json();
@@ -53,8 +53,44 @@ test.describe('Catalogue @shop', () => {
     for (const b of sample) {
       await page.goto(`/brand/${b.slug}/`);
       await expect(page.getByRole('heading', { level: 1 }), b.slug).toBeVisible();
-      await expect(page.getByRole('button', { name: /add to cart/i }).first(), b.slug).toBeVisible();
+      // Every product card links to the product; out-of-stock ones show
+      // "Read more" instead of Add to cart, so don't require a buy button here.
+      await expect(page.locator('.wp-block-woocommerce-product-template > li').first(), b.slug).toBeVisible();
     }
+
+    // A brand with an in-stock simple product offers Add to cart on its shop.
+    const buyable = (await (await request.get('/wp-json/wc/store/v1/products?per_page=100&stock_status=instock&type=simple')).json())
+      .find((p: { brands?: { slug: string }[] }) => (p.brands ?? []).length);
+    test.skip(!buyable, 'No in-stock branded simple product to check the Add to cart button with.');
+    await page.goto(`/brand/${buyable.brands[0].slug}/`);
+    await expect(page.getByRole('button', { name: /add to cart/i }).first()).toBeVisible();
+  });
+
+  // CAT-TC6 — every brand has a working shop and showcase page
+  test('CAT-TC6 every brand with products has a brand shop and a brand showcase', async ({ request }) => {
+    test.slow();
+    const brands: { slug: string; count: number }[] = await (await request.get('/wp-json/wc/store/v1/products/brands?per_page=100')).json();
+    const failures: string[] = [];
+    for (const b of brands.filter((x) => x.count > 0)) {
+      for (const path of [`/brand/${b.slug}/`, `/brand/${b.slug}/showcase/`]) {
+        const r = await request.get(path, { failOnStatusCode: false });
+        if (r.status() >= 400) failures.push(`${r.status()} ${path}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  // CAT-TC7 — showcase-only products stay out of the shop
+  test('CAT-TC7 showcase-only products are not listed in the shop or brand shop and cannot be added to the cart', async ({ page, request }) => {
+    const listed = await (await request.get('/wp-json/wc/store/v1/products?per_page=100&search=' + encodeURIComponent(SHOWCASE_ONLY.productName))).json();
+    expect(listed.map((p: { id: number }) => String(p.id))).not.toContain(SHOWCASE_ONLY.productId);
+
+    await page.goto(`/brand/${SHOWCASE_ONLY.brand}/`);
+    await expect(page.locator(`.wp-block-woocommerce-product-template a[href*="/product/${SHOWCASE_ONLY.productSlug}/"]`)).toHaveCount(0);
+
+    // An old add-to-cart link can't sell it.
+    await page.goto(`/?add-to-cart=${SHOWCASE_ONLY.productId}`);
+    await expect(cartButton(page)).toHaveAccessibleName(/:\s*0\b/);
   });
 
   // CAT-TC3 — filter sections fold, and empty sections don't render
@@ -104,13 +140,14 @@ test.describe('Catalogue @shop', () => {
     expect(lines.every((n) => n === 1), `line counts ${lines}`).toBeTruthy();
   });
 
-  // CAT-TC5 — shop archives carry the promo bar and a sticky header
+  // CAT-TC5 — shop archives keep the header on screen when scrolled. The promo
+  // bar is hidden by default since a4db8d5 (KWV switches it on per promotion),
+  // so it must not show unless it has been switched on.
   for (const path of ['/shop/', '/product-category/wine/', `/brand/${BRAND.slug}/`]) {
-    test(`CAT-TC5 ${path} shows the promo bar and keeps the header on screen when scrolled`, async ({ page }) => {
-      test.fixme(path.startsWith('/brand/'), 'Brand pages are being redesigned (Nov 2026); re-enable after the update.');
+    test(`CAT-TC5 ${path} keeps the header on screen when scrolled, with the promo bar off by default`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
-      await expect(page.locator('.is-style-header-promo-bar').first()).toBeVisible();
+      await expect(page.locator('.is-style-header-promo-bar').filter({ visible: true })).toHaveCount(0);
 
       const nav = page.getByRole('navigation', { name: 'Navigation', exact: true }).first();
       await expect(nav).toBeVisible();
