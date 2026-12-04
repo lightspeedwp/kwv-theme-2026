@@ -4,7 +4,7 @@
 	"title": "Brand Product Slide",
 	"slug": "brand-product-slide",
 	"blockTypes": [ "core/group" ],
-	"description": "One product in the brand page slider: packshot beside the brand name, product name, short description, product details, price and Add to Cart.",
+	"description": "One product in the brand page slider: packshot beside the brand name, product name, product description, product details, price and Add to Cart.",
 	"styles": {
 		"spacing": {
 			"margin": {
@@ -19,17 +19,6 @@
 					"fontWeight": "var:custom|font-weight|regular",
 					"lineHeight": "var:custom|line-height|heading",
 					"textTransform": "uppercase"
-				}
-			},
-			"core/read-more": {
-				"color": {
-					"text": "var:preset|color|brand-600"
-				},
-				"typography": {
-					"fontSize": "var:preset|font-size|200",
-					"fontWeight": "var:custom|font-weight|semi-bold",
-					"textTransform": "uppercase",
-					"textDecoration": "none"
 				}
 			},
 			"woocommerce/product-price": {

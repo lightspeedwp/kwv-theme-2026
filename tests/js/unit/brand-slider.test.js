@@ -1,8 +1,7 @@
 /**
  * assets/js/brand-slider.js — brand page product slider.
  *
- * The script ships on feat/brand-page-redesign. Until that merges, this suite
- * skips itself on branches that don't have the file.
+ * The suite skips itself on a branch that doesn't have the file.
  *
  * Swiper is a recording fake: it keeps the options each instance was built
  * with and lets the test fire the `on` callbacks, so the script's own wiring
@@ -10,7 +9,7 @@
  * gets asserted. Swiper's own sliding is the vendor's concern.
  */
 import { existsSync } from 'node:fs';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
 	deferReady,
 	fixture,
@@ -50,12 +49,38 @@ beforeEach( () => {
 	vi.stubGlobal( 'matchMedia', mediaQuery( false ).matchMedia );
 } );
 
-async function setup( { slides = 3, thumbs = true } = {} ) {
+async function setup( {
+	slides = 3,
+	thumbs = true,
+	unavailable = [],
+	awards = 3,
+} = {} ) {
 	render( fixture( 'brand-slider.html' ) );
 	document.documentElement.classList.add( 'kwv-brand-slider-js' );
 	document
 		.querySelectorAll( '.wc-block-product' )
 		.forEach( ( li, i ) => i >= slides && li.remove() );
+	// A product sold only on its brand's site: the plugin's note replaces
+	// the price and Add to Cart group.
+	document.querySelectorAll( '.wc-block-product' ).forEach( ( li, i ) => {
+		if ( unavailable.includes( i ) ) {
+			li.querySelector( '.kwv-brand-slide__purchase' )?.remove();
+			li.querySelector( '.kwv-brand-slide__content' ).insertAdjacentHTML(
+				'beforeend',
+				'<p class="kwv-brand-slide__unavailable">Product Not Available Online</p>'
+			);
+		}
+	} );
+	const row = document.querySelector( '.kwv-brand-awards > .wp-block-group' );
+	while ( row.children.length > awards ) {
+		row.lastElementChild.remove();
+	}
+	while ( row.children.length < awards ) {
+		row.insertAdjacentHTML(
+			'beforeend',
+			`<figure class="wp-block-image kwv-brand-awards__item"><img src="/a-${ row.children.length }.png" alt=""></figure>`
+		);
+	}
 	if ( ! thumbs ) {
 		document.querySelector( '.kwv-brand-slider-thumbs' ).remove();
 	}
@@ -299,6 +324,209 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 
 		ready();
 		expect( instances.length ).toBeGreaterThan( 0 );
+	} );
+
+	describe( 'a #product-{ID} hash (product pages redirect here with one)', () => {
+		let scrollTo;
+
+		beforeEach( () => {
+			scrollTo = vi
+				.spyOn( window, 'scrollTo' )
+				.mockImplementation( () => {} );
+		} );
+
+		afterEach( () => {
+			window.history.replaceState( null, '', window.location.pathname );
+			vi.restoreAllMocks();
+		} );
+
+		it( 'starts on the first product and stays put without one', async () => {
+			const { main } = await setup();
+
+			expect( main.options.initialSlide ).toBe( 0 );
+			expect( scrollTo ).not.toHaveBeenCalled();
+		} );
+
+		it( 'starts on the named product and scrolls the slider into view', async () => {
+			window.location.hash = '#product-102';
+			const { main } = await setup();
+
+			expect( main.options.initialSlide ).toBe( 1 );
+			expect( scrollTo ).toHaveBeenCalledTimes( 1 );
+			expect( scrollTo.mock.calls[ 0 ][ 0 ] ).toMatchObject( {
+				behavior: 'instant',
+			} );
+		} );
+
+		it( 'ignores a product that is not in this brand, and other hashes', async () => {
+			for ( const hash of [
+				'#product-999',
+				'#product-',
+				'#reviews',
+				'#product-102x',
+			] ) {
+				instances = [];
+				window.location.hash = hash;
+				const { main } = await setup();
+				expect( main.options.initialSlide, hash ).toBe( 0 );
+			}
+			expect( scrollTo ).not.toHaveBeenCalled();
+		} );
+
+		it( 'leaves the scroll position alone on reload or Back/Forward', async () => {
+			vi.spyOn( performance, 'getEntriesByType' ).mockReturnValue( [
+				{ type: 'back_forward' },
+			] );
+			window.location.hash = '#product-103';
+			const { main } = await setup();
+
+			expect( main.options.initialSlide ).toBe( 2 );
+			expect( scrollTo ).not.toHaveBeenCalled();
+		} );
+
+		it( 'scrolls to a lone product too', async () => {
+			window.location.hash = '#product-101';
+			await setup( { slides: 1 } );
+
+			expect( instances ).toHaveLength( 0 );
+			expect( scrollTo ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'follows a hash change on the page', async () => {
+			const { main } = await setup();
+
+			window.location.hash = '#product-103';
+			window.dispatchEvent( new HashChangeEvent( 'hashchange' ) );
+			expect( main.slideToLoop ).toHaveBeenLastCalledWith( 2 );
+
+			main.slideToLoop.mockClear();
+			window.location.hash = '#product-999';
+			window.dispatchEvent( new HashChangeEvent( 'hashchange' ) );
+			expect( main.slideToLoop ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'Continue to Shop (hidden for products not sold online)', () => {
+		const hidden = () =>
+			document
+				.querySelector( '.kwv-continue-shopping' )
+				.classList.contains( 'is-unavailable' );
+
+		it( 'stays visible while every product on screen is sold here', async () => {
+			const { main } = await setup();
+
+			expect( hidden() ).toBe( false );
+			main.go( 2 );
+			expect( hidden() ).toBe( false );
+		} );
+
+		it( 'hides while a product that is not sold online is on screen', async () => {
+			const { main } = await setup( { unavailable: [ 1 ] } );
+
+			expect( hidden() ).toBe( false );
+			main.go( 1 );
+			expect( hidden() ).toBe( true );
+			main.go( 2 );
+			expect( hidden() ).toBe( false );
+		} );
+
+		it( 'starts hidden when the first product is not sold online', async () => {
+			await setup( { unavailable: [ 0 ] } );
+
+			expect( hidden() ).toBe( true );
+		} );
+
+		it( 'follows the slide on screen in loop mode, not its position in the list', async () => {
+			const { main } = await setup( { unavailable: [ 2 ] } );
+
+			// Loop mode reorders slides: real slide 0 sits at activeIndex 2.
+			main.slides.unshift( main.slides.pop() );
+			main.go( 0, 0 );
+			expect( hidden() ).toBe( true );
+		} );
+
+		it( 'hides for a lone product that is not sold online', async () => {
+			await setup( { slides: 1, unavailable: [ 0 ] } );
+
+			expect( hidden() ).toBe( true );
+		} );
+
+		it( 'keeps it for a lone product that is sold here', async () => {
+			await setup( { slides: 1 } );
+
+			expect( hidden() ).toBe( false );
+		} );
+	} );
+
+	describe( 'awards row', () => {
+		const awardsSwiper = () =>
+			instances.find( ( s ) =>
+				s.el.classList.contains( 'kwv-brand-awards__viewport' )
+			);
+
+		it( 'leaves six or fewer awards as a plain row', async () => {
+			await setup( { awards: 6 } );
+
+			const host = document.querySelector( '.kwv-brand-awards' );
+			expect( awardsSwiper() ).toBeUndefined();
+			expect(
+				host.classList.contains( 'kwv-brand-awards--slider' )
+			).toBe( false );
+			expect( host.querySelector( 'button' ) ).toBeNull();
+		} );
+
+		it( 'turns more than six awards into a slider between two arrows', async () => {
+			await setup( { awards: 7 } );
+
+			const host = document.querySelector( '.kwv-brand-awards' );
+			const swiper = awardsSwiper();
+			const [ prev, viewport, next ] = host.children;
+
+			expect(
+				host.classList.contains( 'kwv-brand-awards--slider' )
+			).toBe( true );
+			expect( host.getAttribute( 'role' ) ).toBe( 'group' );
+			expect( viewport ).toBe( swiper.el );
+			expect( viewport.classList.contains( 'swiper' ) ).toBe( true );
+			expect( prev.className ).toBe(
+				'kwv-brand-awards__arrow kwv-brand-awards__arrow--prev'
+			);
+			expect( next.className ).toBe(
+				'kwv-brand-awards__arrow kwv-brand-awards__arrow--next'
+			);
+			expect( prev.getAttribute( 'aria-label' ) ).toBe(
+				'Previous awards'
+			);
+			expect( next.getAttribute( 'aria-label' ) ).toBe( 'Next awards' );
+			expect( prev.type ).toBe( 'button' );
+
+			const row = viewport.firstElementChild;
+			expect( row.classList.contains( 'wp-block-group' ) ).toBe( true );
+			expect( row.classList.contains( 'swiper-wrapper' ) ).toBe( true );
+			expect( swiper.slides ).toHaveLength( 7 );
+			expect( swiper.options ).toMatchObject( {
+				slidesPerView: 'auto',
+				slidesPerGroupAuto: true,
+				spaceBetween: 8,
+				speed: 450,
+				watchOverflow: true,
+				navigation: { prevEl: prev, nextEl: next },
+				a11y: { enabled: false },
+			} );
+		} );
+
+		it( 'slides without animation for reduced motion', async () => {
+			vi.stubGlobal( 'matchMedia', mediaQuery( true ).matchMedia );
+			await setup( { awards: 10 } );
+
+			expect( awardsSwiper().options.speed ).toBe( 0 );
+		} );
+
+		it( 'works on a page with a single product', async () => {
+			await setup( { slides: 1, awards: 50 } );
+
+			expect( awardsSwiper().slides ).toHaveLength( 50 );
+		} );
 	} );
 
 	// BUG (report #2): the script reads window.matchMedia unguarded at load, so in

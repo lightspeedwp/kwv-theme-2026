@@ -41,7 +41,7 @@ final class ThemeHooks {
 				array( 'filter', 'loop_shop_per_page', 'Kwv\BrandPage\products_per_page', 20, 1 ),
 				array( 'action', 'wp_head', 'Kwv\BrandPage\print_js_flag', 1, 1 ),
 				array( 'action', 'wp_enqueue_scripts', 'Kwv\BrandPage\enqueue_assets', 20, 1 ),
-				array( 'filter', 'render_block_woocommerce/product-summary', 'Kwv\BrandPage\clean_product_summary', 10, 1 ),
+				array( 'filter', 'render_block_woocommerce/product-description', 'Kwv\BrandPage\clean_product_description', 10, 1 ),
 			),
 			'inc/carousel.php'         => array(
 				array( 'action', 'init', 'Kwv\Carousel\register_assets', 10, 1 ),
@@ -103,6 +103,7 @@ final class ThemeHooks {
 			array( 'action', 'init', 'Kwv\unregister_woocommerce_block_patterns', 999, 1 ),
 			array( 'filter', 'woocommerce_admin_features', 'Kwv\disable_pattern_toolkit', 10, 1 ),
 			array( 'filter', 'loop_shop_per_page', 'Kwv\shop_products_per_page', 10, 1 ),
+			array( 'filter', 'woocommerce_breadcrumb_defaults', 'Kwv\breadcrumb_back_to_prefix', 10, 1 ),
 		);
 	}
 

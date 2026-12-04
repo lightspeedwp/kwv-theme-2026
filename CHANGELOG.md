@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (Neo's final brand showcase feedback, 2026-12-03)
+
+- **The brand showcase is sorted by popularity.** `showcase_orderby()` in `inc/brand-page.php` sets the showcase's default sorting to popularity, whatever the shop's default sorting is. The KWV Enhancements plugin then moves the products chosen under the brand's new "Products shown first" field to the front, in the order set there. A brand with nothing chosen is sorted by popularity only.
+- **Long awards rows are a slider.** With more than six awards, `assets/js/brand-slider.js` turns the `kwv/brand-awards` row into a Swiper slider between two small arrows ("Previous awards" / "Next awards"). Each click moves one view's worth of awards, and the arrows disappear if everything fits. Six or fewer stay a plain row. Styles in `assets/styles/woocommerce-brand-page.css`.
+- **"Continue to Shop" is hidden for products that aren't sold online.** The button group in `patterns/woo-brand-archive.php` now has the class `kwv-continue-shopping`. `brand-slider.js` hides it, keeping its space so the page doesn't jump, while the product on screen shows the plugin's "Product Not Available Online" note. The plugin removes it entirely when no product on the showcase is sold online. The note is styled in `woocommerce-brand-page.css`.
+
+### Added (brand shop + brand showcase, 2026-11-24)
+
+- **Each brand now has two pages: a brand shop and a brand showcase.** Agreed with KWV on 2026-11-23.
+  - `/brand/{brand}/` is the **brand shop** again: the banner and the filtered product grid, the same as a category page. `templates/taxonomy-product_brand.html` uses `kwv/woo-product-archive` again. Menus, shop filters and any other link WordPress builds to a brand land here.
+  - `/brand/{brand}/showcase/` is the **brand showcase**: the logo, introduction and product slider built for Estimate 3439. It has its own template, `templates/brand-showcase.html` (Site Editor: "Brand Showcase"), which uses `kwv/woo-brand-archive`. `inc/brand-page.php` registers the route. It rebuilds the rewrite rules once if the rule is missing, so no "Save permalinks" step is needed after a deploy.
+- **Product pages open on the brand showcase.** A visible simple product with a brand now redirects (302) from its own page to `/brand/{brand}/showcase/#product-{ID}`. `assets/js/brand-slider.js` opens the slider on that product and scrolls it into view under the sticky header. Products with options, products hidden from the catalogue and products without a brand (for example Lifestyle merchandise) keep the single product page. So do previews and Add to Cart requests. For a product in several brands, the first brand by name is used. The filters `kwv_product_showcase_brand` and `kwv_product_redirect_status` can change the brand or make the redirect permanent.
+
+### Changed (brand shop + brand showcase, 2026-11-24)
+
+- **Home page brand carousels link to the brand showcase.** The 34 `/brand/{brand}/` links in `templates/front-page.html` now end in `/showcase/`. The Bug tile linked to `/shop/?brands=bug`. It now links to `/brand/bug/showcase/`, and its image has the alt text "Bug" so the link has a name.
+- **The product description on the showcase is the same size as the brand introduction.** The Product Summary in `parts/brand-product-slide.html` is now `font-size|200` (it was `300`), the same as the introduction and the Product Detail list.
+- **The showcase slide shows the main Product description, not the short description.** KWV edit the main "Product description" field. The slide used the Product Summary block, which only shows the short description, so their edits never appeared. `parts/brand-product-slide.html` now uses the WooCommerce Product Description block (`font-size|200`). The pasted-HTML cleaner in `inc/brand-page.php` is now `clean_product_description` on `render_block_woocommerce/product-description`. It keeps the block's single wrapper and strips the inner `style`/`width`/`height`/`align`/`data-*` attributes as before. The selectors in `assets/styles/woocommerce-brand-page.css` and the BRAND-TC6 e2e check now target `.wc-block-product-description`.
+- **The brand shop loads the shop filter assets again.** `inc/woocommerce.php` now leaves them out only on the showcase.
+
+### Changed (shop/category banner matches brand page, 2026-11-18)
+
+- **Shop and category banners now reach the right edge, like the brand page.** `patterns/woo-product-archive.php` had its own copy of the hero, which kept the site gutter on the right. It now uses the shared `kwv/term-banner-hero` pattern, the same one the brand page uses, so the shop, category and brand heroes are identical. On tablet and mobile the hero stacks: the title on its cream panel, then the banner across the full width. Before this, the shop page squeezed the banner into a thin strip beside the title.
+- **The hero title lines up with the page content.** The title column's left padding in `patterns/term-banner-hero.php` is now the site gutter (`custom.spacing.gutter`) instead of `spacing|60`. The title's left edge matches the breadcrumbs and product grid at every width.
+- **Even spacing above and below the hero title on tablet and mobile.** When the hero stacks, the columns' default block gap (about 37px on dev) added cream space under the title before the banner. On the KWV Brandy brand page there was 26px above the title and about 63px below it. The columns' vertical gap in `patterns/term-banner-hero.php` is now `0`, so there is 26px on both sides. Desktop was already even and is unchanged.
+
+- **Brand awards sit above the divider, right-aligned, smaller and closer together.** In `patterns/woo-brand-archive.php` the `kwv/brand-awards` block now comes before the gold divider in the Brand Links column, instead of under the social icons. In `assets/styles/woocommerce-brand-page.css` the row is right-aligned, the gap between medals is `spacing|10` (about 8–10px, was `spacing|30`) and the medals are about 15% smaller (`clamp(3rem, 4vw, 3.75rem)`, was `clamp(3.5rem, 5vw, 4.5rem)`).
+- **"Back to Home" no longer touches the banner on brands without an introduction.** Brands like Cruxland Gin have no logo or introduction, so that section is hidden, and the products section's top padding is 0. With the breadcrumbs gone, "Back to Home" sat right against the banner. A rule in `assets/styles/woocommerce-brand-page.css` now adds `spacing|40` above it when the introduction is hidden. Brands with an introduction are unchanged.
+
+### Removed (shop/category banner matches brand page, 2026-11-18)
+
+- **Breadcrumbs on the brand page.** The brand page already has a "Back to Home" link, and the client wants the products higher on the screen. The Woo Breadcrumbs group has been removed from `patterns/woo-brand-archive.php`. Shop and category pages keep their breadcrumbs.
+- **Side-by-side archive hero CSS.** `assets/styles/core-columns.css` had two rules that kept the shop hero's title and image side by side on phones. No hero uses that layout now, so the rules have been deleted.
+
+### Fixed (shop grid last row, 2026-11-18)
+
+- **Shop pages no longer end on a part-filled row.** The shop, category and search grids are 4 columns wide but showed 15 products a page, leaving 3 on the last row. `shop_products_per_page()` in `inc/woocommerce.php` now returns 12, which fills every row whether the grid is showing 4, 3, 2 or 1 columns. Brand pages still show every product in their slider.
+
+### Changed (promo bar on/off, 2026-11-18)
+
+- **The promo bar is hidden until the client turns it on.** The client only wants the band above the shop header while a promotion is running. The "Promo Bar" group in `parts/promo-bar.html` now carries Block Visibility's `hideBlock` setting, so a fresh deploy shows no band and no expired code. The client edits the text in the Site Editor (Patterns → Template Parts → Promo Bar), then switches the band on with Block Visibility's "Hide block" toggle, or sets a start and end date with its Date & Time schedule. The same part is used in all 12 shop templates, so one edit changes every page. When hidden, the part outputs nothing.
+
+### Removed (promo bar on/off, 2026-11-18)
+
+- **Duplicate promo bar in the Header Light pattern.** `patterns/header-light.php` held a second, switched-off copy of the promo bar with the same text and a raw `500` font weight. The client could have edited it by mistake. The `promo-bar` template part is now the only promo bar.
+
+### Changed (brand page client feedback, 2026-11-18)
+
+- **Brand page content is 75% of its old size.** The brand introduction's divider and the products section (Back to Home, slider, thumbnails, brand links, Continue to Shop) are 75% of the site's wide width (1520px → 1140px), through `wideSize` on those groups' layout. The packshot area is 75% as tall (`--kwv-brand-media-height`, up to 456px instead of 608px). The introduction text stays at the content width.
+- **Brand awards sit with the social links.** The `kwv/brand-awards` block moved from the introduction to the bottom-right Brand Links column, under the social icons. It is left-aligned there, with smaller medals.
+- **No "View product" link on the slides.** Removed from `parts/brand-product-slide.html`, with its styles. Products with options (and subscription, grouped or external products) now show WooCommerce's own button ("Select options" and similar) so they still link to their product page. Out-of-stock products show only "Out of stock".
+
+### Added (default shop banner, 2026-11-18)
+
+- **The client can change the default shop banner.** The `kwv/term-banner` binding now falls back to the Shop page's featured image (Pages → Shop → Featured image) when a category or brand has no banner of its own, and uses it on the Shop page too. With no featured image set, the image built into the template still shows. The new function is `Kwv\get_shop_banner()` in `inc/term-banner.php`. The banner field on categories and brands now explains this.
+
+### Added (brand page and breadcrumb adjustments, 2026-11-13)
+
+- **Breadcrumbs start with "Back to".** The client found the breadcrumbs too easy to miss, so every trail now reads "Back to Home / Shop / …". `Kwv\breadcrumb_back_to_prefix()` in `inc/woocommerce.php` (on `woocommerce_breadcrumb_defaults`) adds the words inside the breadcrumb's own `<nav>`, so they use the same font, size, colour and case as the links on every page, including templates saved in the Site Editor.
+- **Brand page: "Back to Home" link.** A text-link button (without the style's underline) in the top left, between the brand introduction's divider and the product slider (`patterns/woo-brand-archive.php`).
+- **Brand page: "Continue to Shop" button.** An Outline Dark button in the bottom right, under the thumbnails and the brand's social links, linking to `/shop/`.
+
 ### Fixed (theme files synced from dev's Site Editor overrides, 2026-11-13)
 
 - **The theme now matches what dev shows.** 26 templates and template parts on dev rendered from database copies saved in the Site Editor, which had drifted from the theme files. Their markup is now in the theme, so dev can drop the copies and render from git. Each file was diffed against dev's saved copy. The only differences left are the ones listed below.

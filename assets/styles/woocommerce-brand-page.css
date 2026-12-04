@@ -1,6 +1,6 @@
 /* ============================================
-   Brand page (/brand/…)
-   Template: templates/taxonomy-product_brand.html → patterns/woo-brand-archive.php
+   Brand showcase (/brand/…/showcase/)
+   Template: templates/brand-showcase.html → patterns/woo-brand-archive.php
    Slide:    parts/brand-product-slide.html (+ styles/sections/brand-product-slide.json)
    Script:   assets/js/brand-slider.js, enqueued by inc/brand-page.php
 
@@ -16,7 +16,7 @@
 .kwv-brand-slider,
 .kwv-brand-slide {
 	/* Height of the packshot area; the arrows centre on it. */
-	--kwv-brand-media-height: clamp(20rem, 46vw, 38rem);
+	--kwv-brand-media-height: clamp(15rem, 34.5vw, 28.5rem);
 	/* Must match the slide's column gap (spacing-80 in the template part). */
 	--kwv-brand-column-gap: var(--wp--preset--spacing--80);
 }
@@ -39,6 +39,13 @@
    section, so its gold divider doesn't hang under the breadcrumbs on its own. */
 .kwv-brand-intro:not(:has(> :not(.wp-block-separator))) {
 	display: none;
+}
+
+/* ...and with it hidden, the products section starts straight under the
+   banner. Space "Back to Home" off the banner (the section's own top padding
+   is an inline 0, so the gap goes on its first child). */
+.kwv-brand-intro:not(:has(> :not(.wp-block-separator))) + .wp-block-group > :first-child {
+	margin-block-start: var(--wp--preset--spacing--40);
 }
 
 .kwv-brand-awards__item img {
@@ -96,18 +103,18 @@
 	object-fit: contain;
 }
 
-.kwv-brand-slide .wc-block-components-product-summary > :first-child {
+.kwv-brand-slide .wc-block-product-description > :first-child {
 	margin-top: 0;
 }
 
-.kwv-brand-slide .wc-block-components-product-summary > :last-child {
+.kwv-brand-slide .wc-block-product-description > :last-child {
 	margin-bottom: 0;
 }
 
-/* Short descriptions pasted from elsewhere sometimes arrive as a fixed-width
+/* Descriptions pasted from elsewhere sometimes arrive as a fixed-width
    table (KWV 10 Year Old: <table width="1876">). inc/brand-page.php strips the
    inline styles and size attributes; this lets the cells flow as plain text. */
-.kwv-brand-slide .wc-block-components-product-summary :is(table, thead, tbody, tfoot, tr, th, td) {
+.kwv-brand-slide .wc-block-product-description :is(table, thead, tbody, tfoot, tr, th, td) {
 	display: block;
 	width: auto;
 	max-width: 100%;
@@ -118,7 +125,7 @@
 	text-align: inherit;
 }
 
-.kwv-brand-slide .wc-block-components-product-summary {
+.kwv-brand-slide .wc-block-product-description {
 	overflow-wrap: break-word;
 }
 
@@ -181,11 +188,11 @@
 	margin-block: 0;
 }
 
-/* Add to Cart is for in-stock simple products only. Anything else — out of
-   stock, or a product with options, a subscription, a grouped or an external
-   product — keeps just the "View product" link (and "Out of stock", which
-   WooCommerce's stock indicator prints by itself). */
-.kwv-brand-slider .wc-block-product:is(.outofstock, :not(.product-type-simple)) .wc-block-components-product-button {
+/* Out of stock: no button, just WooCommerce's own "Out of stock" from the
+   stock indicator. A product with options (or a subscription, grouped or
+   external product) keeps WooCommerce's button — "Select options" and the
+   like, linking to the product — as the slide has no other link to it. */
+.kwv-brand-slider .wc-block-product.outofstock .wc-block-components-product-button {
 	display: none;
 }
 
@@ -199,17 +206,20 @@
 	display: none;
 }
 
-/* "View product" sits on the Add to Cart row, pushed to the far side. With no
-   button (out of stock, or a product with options) it still holds that side. */
-.kwv-brand-slide__actions .kwv-brand-slide__view {
-	margin-inline-start: auto;
+/* A product sold only on the brand's own site: the KWV Enhancements plugin
+   puts this note where the price and Add to Cart would be. Same weight as the
+   stock line. */
+.kwv-brand-slide__unavailable {
+	margin: 0;
+	color: var(--wp--preset--color--contrast);
+	font-size: var(--wp--preset--font-size--200);
+	font-weight: var(--wp--custom--font-weight--semi-bold);
 }
 
-/* Underlined only on hover/focus — a pseudo-state, so it lives here (AGENTS.md
-   → "Styling lives in JSON"); the resting look is in the section style. */
-.kwv-brand-slide__view:is(:hover, :focus-visible) {
-	color: var(--wp--preset--color--contrast);
-	text-decoration: underline;
+/* "Continue to Shop" while such a product is on screen (brand-slider.js).
+   Kept in the layout so the page below doesn't jump between products. */
+.kwv-continue-shopping.is-unavailable {
+	visibility: hidden;
 }
 
 /* --- Arrows (created by brand-slider.js) -------------------------------- */
@@ -327,10 +337,92 @@
 	max-width: 100%;
 }
 
+/* Awards sit above the divider in the Brand Links column: the plugin's
+   centred row is right-aligned, with a tighter gap and smaller medals than a
+   hero row. The selector outranks core's generated layout gap (0,1,0). */
+.kwv-brand-links .kwv-brand-awards > .wp-block-group {
+	justify-content: flex-end;
+	gap: var(--wp--preset--spacing--10);
+}
+
+.kwv-brand-links .kwv-brand-awards__item img {
+	height: clamp(3rem, 4vw, 3.75rem);
+}
+
+/* --- Awards slider (more than six awards; created by brand-slider.js) ---- */
+
+.kwv-brand-awards--slider {
+	display: flex;
+	align-items: center;
+	gap: var(--wp--preset--spacing--5);
+}
+
+.kwv-brand-awards__viewport {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+/* One row, sized by the images; outranks core's flex layout (0,1,0) and the
+   right-aligned wrapping row above. */
+.kwv-brand-awards--slider .kwv-brand-awards__viewport > .swiper-wrapper {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	gap: 0;
+}
+
+.kwv-brand-awards--slider .kwv-brand-awards__item.swiper-slide {
+	width: auto;
+	height: auto;
+}
+
+.kwv-brand-awards__arrow {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--wp--preset--color--neutral-600);
+	cursor: pointer;
+	transition: color 0.2s ease;
+}
+
+.kwv-brand-awards__arrow svg {
+	width: 0.75rem;
+	height: 1.5rem;
+}
+
+.kwv-brand-awards__arrow--next svg {
+	transform: scaleX(-1);
+}
+
+.kwv-brand-awards__arrow:is(:hover, :focus-visible) {
+	color: var(--wp--preset--color--contrast);
+}
+
+.kwv-brand-awards__arrow:focus-visible {
+	outline: 2px solid var(--wp--preset--color--contrast);
+	outline-offset: 2px;
+}
+
+.kwv-brand-awards__arrow.swiper-button-disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+/* All the awards fit after all (a wide screen): no arrows. */
+.kwv-brand-awards__arrow.swiper-button-lock {
+	display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
 	.kwv-brand-slider__arrow,
-	.kwv-brand-slider__thumb {
+	.kwv-brand-slider__thumb,
+	.kwv-brand-awards__arrow {
 		transition: none;
 	}
 }

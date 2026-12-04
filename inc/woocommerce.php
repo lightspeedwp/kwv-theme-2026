@@ -22,6 +22,7 @@ if ( class_exists( 'WooCommerce' ) ) {
 	add_action( 'init', __NAMESPACE__ . '\unregister_woocommerce_block_patterns', 999 );
 	add_filter( 'woocommerce_admin_features', __NAMESPACE__ . '\disable_pattern_toolkit' );
 	add_filter( 'loop_shop_per_page', __NAMESPACE__ . '\shop_products_per_page' );
+	add_filter( 'woocommerce_breadcrumb_defaults', __NAMESPACE__ . '\breadcrumb_back_to_prefix' );
 
 } else {
 
@@ -104,9 +105,11 @@ function enqueue_woocommerce_styles() {
 		);
 	}
 
-	// Collapsible Product Filters sidebar — only where the filters render. Brand
-	// pages show a product slider instead of the filtered grid (inc/brand-page.php).
-	if ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && ! is_tax( 'product_brand' ) ) {
+	// Collapsible Product Filters sidebar — only where the filters render. The
+	// brand shop (/brand/…/) has them; the brand showcase (/brand/…/showcase/)
+	// shows a product slider instead (inc/brand-page.php).
+	$is_showcase = function_exists( 'Kwv\BrandPage\is_brand_page' ) && BrandPage\is_brand_page();
+	if ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && ! $is_showcase ) {
 		// Filter sidebar styling — split out of the shared sheet (Stage 3 CP3).
 		wp_enqueue_style(
 			'theme-woocommerce-shop-filters-style',
@@ -178,16 +181,43 @@ function enqueue_product_grid_block_style() {
  * Products per shop / archive page.
  *
  * The Product Collection on the archive inherits the main query, so its count
- * comes from this filter (not the block's `perPage`). 15 = 5 full rows on the
- * 3-wide grid; WooCommerce's default 16 leaves an orphan on the last row.
+ * comes from this filter (not the block's `perPage`). The grid is 4-up on
+ * desktop and drops to 3, 2 and 1 columns as the screen narrows, so 12 fills
+ * the last row at every width (15 left 3 products on a 4-wide row).
  */
 function shop_products_per_page() {
-	return 15;
+	return 12;
+}
+
+
+/**
+ * Lead every WooCommerce breadcrumb trail with "Back to".
+ *
+ * The client found the breadcrumbs too easy to miss, so they now read
+ * "Back to Home / Shop / Brandy". The words go inside the trail's own
+ * `<nav>` wrapper, so they take whatever font, size, colour and case each
+ * Breadcrumbs block sets — no separate styling. The Breadcrumbs block renders
+ * through `woocommerce_breadcrumb()`, so this reaches every breadcrumb on the
+ * site, including templates saved in the Site Editor.
+ *
+ * @param array $defaults Breadcrumb arguments (`wrap_before`, `delimiter`, …).
+ * @return array The arguments with the prefix appended to `wrap_before`.
+ */
+function breadcrumb_back_to_prefix( $defaults ) {
+	$defaults['wrap_before'] = ( $defaults['wrap_before'] ?? '' )
+		. '<span class="kwv-breadcrumb-prefix">' . esc_html__( 'Back to', 'kwv' ) . '</span> ';
+
+	return $defaults;
 }
 
 
 /**
  * Filter out WooCommerce templates when WooCommerce is not active.
+ *
+ * @param \WP_Block_Template[] $query_result  Templates found by the query.
+ * @param array                $query         The template query arguments.
+ * @param string               $template_type `wp_template` or `wp_template_part`.
+ * @return \WP_Block_Template[] The templates, without WooCommerce's.
  */
 function filter_woocommerce_templates( $query_result, $query, $template_type ) {
 
@@ -246,9 +276,12 @@ function unregister_woocommerce_block_patterns() {
 
 /**
  * Disables the WooCommerce Pattern Toolkit Full Composability feature.
+ *
+ * @param string[] $features Enabled WooCommerce admin features.
+ * @return string[] The features, without the pattern toolkit.
  */
 function disable_pattern_toolkit( $features ) {
-	$key = array_search( 'pattern-toolkit-full-composability', $features );
+	$key = array_search( 'pattern-toolkit-full-composability', $features, true );
 
 	if ( false !== $key ) {
 		unset( $features[ $key ] );

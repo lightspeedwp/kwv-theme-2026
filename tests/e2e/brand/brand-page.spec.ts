@@ -2,9 +2,9 @@ import { test, expect, waitForStoreApi } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * BRAND — redesigned brand page (/brand/…), Estimate 3439.
+ * BRAND — brand showcase (/brand/…/showcase/), Estimate 3439.
  *
- * Template: templates/taxonomy-product_brand.html → patterns/woo-brand-archive.php
+ * Template: templates/brand-showcase.html → patterns/woo-brand-archive.php
  * Slide:    parts/brand-product-slide.html, slider: assets/js/brand-slider.js
  * Content:  KWV Enhancements → modules/brands.php (Brand Page Content fields)
  *
@@ -25,7 +25,7 @@ const thumbs = (page: Page) => page.locator('.kwv-brand-slider__thumb');
 const activeSlide = (page: Page) => page.locator('.kwv-brand-slider .wc-block-product:not([inert])');
 
 async function openBrand(page: Page, slug: string): Promise<void> {
-  await page.goto(`/brand/${slug}/`);
+  await page.goto(`/brand/${slug}/showcase/`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
@@ -141,7 +141,7 @@ test.describe('Brand page @brand', () => {
   });
 
   // BRAND-TC5 — slide content and order: price above Add to Cart.
-  test('BRAND-TC5 each slide shows the brand and product name, price above Add to Cart, and a View product link', async ({ page }) => {
+  test('BRAND-TC5 each slide shows the brand and product name, price above Add to Cart, and no View product link', async ({ page }) => {
     await openBrand(page, BRAND);
     await waitForSlider(page);
 
@@ -153,8 +153,8 @@ test.describe('Brand page @brand', () => {
     const price = slide.locator('.wc-block-components-product-price');
     await expect(price).toContainText(/R\s?\d/);
 
-    const viewProduct = slide.getByRole('link', { name: /view product/i });
-    await expect(viewProduct).toHaveAttribute('href', /\/product\//);
+    // Removed at the client's request (Neo, 2026-11-18).
+    await expect(slide.getByRole('link', { name: /view product/i })).toHaveCount(0);
 
     const button = slide.locator('.wc-block-components-product-button .wp-block-button__link');
     if (await button.isVisible()) {
@@ -169,7 +169,7 @@ test.describe('Brand page @brand', () => {
     await openBrand(page, BRAND);
     await waitForSlider(page);
 
-    const overflowing = await page.locator('.kwv-brand-slide .wc-block-components-product-summary').evaluateAll((nodes) =>
+    const overflowing = await page.locator('.kwv-brand-slide .wc-block-product-description').evaluateAll((nodes) =>
       nodes
         .filter((n) => n.scrollWidth > n.clientWidth + 1 || n.querySelector('[style], [width]'))
         .map((n) => n.closest('.wc-block-product')?.querySelector('.wp-block-post-title')?.textContent?.trim()),
