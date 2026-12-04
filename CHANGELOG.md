@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Brand showcase spacing for products not sold online.** In `assets/styles/woocommerce-brand-page.css`: the "Product Not Available Online" note now keeps the Product Details column's gap (spacing-40) instead of touching the line above. A "PRODUCT DETAIL" label typed into a description (a bold-only paragraph) now sits close to the line after it (spacing-5), not a full paragraph gap away. Empty trailing paragraphs in a description no longer add space.
+
 ### Changed (Neo's final brand showcase feedback, 2026-12-03)
 
 - **The brand showcase is sorted by popularity.** `showcase_orderby()` in `inc/brand-page.php` sets the showcase's default sorting to popularity, whatever the shop's default sorting is. The KWV Enhancements plugin then moves the products chosen under the brand's new "Products shown first" field to the front, in the order set there. A brand with nothing chosen is sorted by popularity only.
