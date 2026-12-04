@@ -330,7 +330,9 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 		let scrollTo;
 
 		beforeEach( () => {
-			scrollTo = vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
+			scrollTo = vi
+				.spyOn( window, 'scrollTo' )
+				.mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
@@ -351,11 +353,18 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 
 			expect( main.options.initialSlide ).toBe( 1 );
 			expect( scrollTo ).toHaveBeenCalledTimes( 1 );
-			expect( scrollTo.mock.calls[ 0 ][ 0 ] ).toMatchObject( { behavior: 'instant' } );
+			expect( scrollTo.mock.calls[ 0 ][ 0 ] ).toMatchObject( {
+				behavior: 'instant',
+			} );
 		} );
 
 		it( 'ignores a product that is not in this brand, and other hashes', async () => {
-			for ( const hash of [ '#product-999', '#product-', '#reviews', '#product-102x' ] ) {
+			for ( const hash of [
+				'#product-999',
+				'#product-',
+				'#reviews',
+				'#product-102x',
+			] ) {
 				instances = [];
 				window.location.hash = hash;
 				const { main } = await setup();
@@ -365,7 +374,9 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 		} );
 
 		it( 'leaves the scroll position alone on reload or Back/Forward', async () => {
-			vi.spyOn( performance, 'getEntriesByType' ).mockReturnValue( [ { type: 'back_forward' } ] );
+			vi.spyOn( performance, 'getEntriesByType' ).mockReturnValue( [
+				{ type: 'back_forward' },
+			] );
 			window.location.hash = '#product-103';
 			const { main } = await setup();
 

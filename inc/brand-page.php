@@ -206,7 +206,7 @@ add_filter( 'default_template_types', __NAMESPACE__ . '\register_showcase_templa
  * brand (e.g. Lifestyle merchandise). Filter `kwv_product_showcase_brand`
  * to change the choice; return null to keep a product's own page.
  *
- * @param \WC_Product $product The product.
+ * @param \WC_Product|false|null $product The product (wc_get_product() may give false or null).
  * @return \WP_Term|null
  */
 function product_showcase_brand( $product ) {

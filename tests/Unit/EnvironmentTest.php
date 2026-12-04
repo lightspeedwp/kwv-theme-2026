@@ -194,9 +194,12 @@ final class EnvironmentTest extends TestCase {
 			$this->assertSame( array( 'kwv-brand-slider-swiper' ), $scripts['kwv-brand-slider'] );
 			$this->assertSame( 'kwvBrandSlider', $localized['kwv-brand-slider'][0] );
 			$this->assertSame(
-				array( 'previous', 'next', 'thumbnails', 'show', 'slide' ),
-				array_keys( $localized['kwv-brand-slider'][1] )
+				array( 'previous', 'next', 'previousAwards', 'nextAwards', 'thumbnails', 'show', 'slide' ),
+				array_keys( $localized['kwv-brand-slider'][1] ),
+				'The slider gets labels for its own arrows, the awards slider arrows, the thumbnails and each slide.'
 			);
+			$this->assertSame( 'Previous awards', $localized['kwv-brand-slider'][1]['previousAwards'] );
+			$this->assertSame( 'Next awards', $localized['kwv-brand-slider'][1]['nextAwards'] );
 			$this->assertSame( 'Show %s', $localized['kwv-brand-slider'][1]['show'] );
 			$this->assertSame( 'Product {{index}} of {{slidesLength}}', $localized['kwv-brand-slider'][1]['slide'] );
 		} else {
