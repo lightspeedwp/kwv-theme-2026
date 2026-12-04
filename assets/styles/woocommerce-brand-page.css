@@ -129,6 +129,20 @@
 	overflow-wrap: break-word;
 }
 
+/* Some descriptions carry their own "PRODUCT DETAIL" list: a bold-only
+   paragraph followed by lines such as "SIZE 275 ML" (the showcase products,
+   which have no attributes for the Product Detail block). Keep each line close
+   to its label, as the template's Product Detail block does (spacing-5),
+   instead of a full paragraph gap. */
+.kwv-brand-slide .wc-block-product-description p:has(> :is(strong, b):only-child) + * {
+	margin-block-start: var(--wp--preset--spacing--5);
+}
+
+/* Empty paragraphs left at the end of a description add a stray gap. */
+.kwv-brand-slide .wc-block-product-description p:empty {
+	display: none;
+}
+
 /* "Product detail": hide the heading when the product has nothing to list
    (no attribute marked "Visible on the product page"). */
 .kwv-brand-slide__details:not(:has(.wp-block-woocommerce-product-specifications)) {
@@ -208,9 +222,12 @@
 
 /* A product sold only on the brand's own site: the KWV Enhancements plugin
    puts this note where the price and Add to Cart would be. Same weight as the
-   stock line. */
+   stock line. Its margin-block-start matches the Product Details column's block
+   gap (spacing-40 in parts/brand-product-slide.html); without it, margin: 0
+   would win over the column's gap and the note would touch the line above. */
 .kwv-brand-slide__unavailable {
 	margin: 0;
+	margin-block-start: var(--wp--preset--spacing--40);
 	color: var(--wp--preset--color--contrast);
 	font-size: var(--wp--preset--font-size--200);
 	font-weight: var(--wp--custom--font-weight--semi-bold);
