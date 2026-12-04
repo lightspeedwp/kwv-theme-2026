@@ -32,7 +32,8 @@ test.describe('Mini-cart drawer @cart', () => {
     // "View my cart" is hidden in the mini-cart part by design (blockVisibility off,
     // 2026-08-04): the drawer offers checkout only.
     await expect(drawer.getByRole('link', { name: /view my cart/i })).toHaveCount(0);
-    await expect(drawer.getByRole('link', { name: /go to checkout/i })).toHaveAttribute(
+    // The button reads "Checkout" (was "Go to checkout" until Nov 2026).
+    await expect(drawer.getByRole('link', { name: /^(go to )?checkout$/i })).toHaveAttribute(
       'href',
       /\/checkout\/?$/,
     );

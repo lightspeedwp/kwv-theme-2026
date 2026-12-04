@@ -11,11 +11,23 @@ import type { Page } from '@playwright/test';
  * hovered row `is-kwv-open` until another row in the same column is hovered, so a
  * fold-out column stays reachable when the pointer leaves its row.
  */
-function megaMenuToggle(page: Page, name: RegExp) {
+/**
+ * The Shop/About submenu toggle. Ollie Menu Designer renders each mega menu as a
+ * link ("Shop", to /shop) beside an icon-only toggle button named "Shop submenu".
+ * Hovering anywhere on the item opens the panel; the toggle carries aria-expanded.
+ */
+function megaMenuToggle(page: Page, label: string) {
   return page
     .getByRole('navigation', { name: 'Navigation', exact: true })
-    .locator('.wp-block-ollie-mega-menu__toggle')
-    .filter({ hasText: name });
+    .getByRole('button', { name: `${label} submenu`, exact: true });
+}
+
+/** The mega menu item's own link (the label), which goes to the section's page. */
+function megaMenuLink(page: Page, label: string) {
+  return page
+    .getByRole('navigation', { name: 'Navigation', exact: true })
+    .locator('.wp-block-ollie-mega-menu__link')
+    .filter({ hasText: new RegExp(`^\\s*${label}\\s*$`, 'i') });
 }
 
 function openPanelNav(page: Page) {
@@ -33,8 +45,9 @@ test.describe('Global navigation @global', () => {
   test('NAV-TC1 the Shop mega menu opens on hover and keeps a hovered column open', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/shop/');
-    const shop = megaMenuToggle(page, /^\s*shop\s*$/i);
-    await shop.hover();
+    const shop = megaMenuToggle(page, 'Shop');
+    await expect(megaMenuLink(page, 'Shop')).toHaveAttribute('href', /\/shop\/?$/);
+    await megaMenuLink(page, 'Shop').hover();
     await expect(shop).toHaveAttribute('aria-expanded', 'true');
 
     const panel = openPanelNav(page);
@@ -75,15 +88,16 @@ test.describe('Global navigation @global', () => {
   test('NAV-TC6 the About menu opens and its links resolve', async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    const about = megaMenuToggle(page, /^\s*about\s*$/i);
-    await about.hover();
+    const about = megaMenuToggle(page, 'About');
+    await megaMenuLink(page, 'About').hover();
     await expect(about).toHaveAttribute('aria-expanded', 'true');
 
     // `has` is resolved inside each mega menu, so it must not start from the page's
     // header nav (which a mega menu never contains) — match the toggle alone.
     const panelLinks = page
       .locator('.wp-block-ollie-mega-menu')
-      .filter({ has: page.locator('.wp-block-ollie-mega-menu__toggle').filter({ hasText: /^\s*about\s*$/i }) })
+      .filter({ has: page.getByRole('button', { name: 'About submenu', exact: true }) })
+      .locator('.wp-block-ollie-mega-menu__menu-container')
       .getByRole('link')
       .filter({ visible: true });
     await expect(panelLinks.first()).toBeVisible();

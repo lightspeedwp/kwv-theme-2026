@@ -22,6 +22,55 @@ export const BRAND = {
   slug: process.env.KWV_BRAND_SLUG ?? 'the-mentors',
 };
 
+/**
+ * A brand with a showcase page full of products (Estimate 3439). PRODUCT is one
+ * of its products, so the product page redirects here.
+ */
+export const SHOWCASE_BRAND = {
+  slug: process.env.KWV_SHOWCASE_BRAND_SLUG ?? 'kwv-classic-collection',
+};
+
+type StoreProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  type: string;
+  permalink: string;
+  is_purchasable: boolean;
+  is_in_stock: boolean;
+  brands?: { id: number; name: string; slug: string }[];
+};
+
+/** Published products from the public Store API (showcase products are excluded by the plugin). */
+export async function storeProducts(request: APIRequestContext, query = ''): Promise<StoreProduct[]> {
+  const res = await request.get(`/wp-json/wc/store/v1/products?per_page=100${query}`);
+  expect(res.ok(), 'Store API products').toBeTruthy();
+  return res.json();
+}
+
+/**
+ * A simple, purchasable product with no brand. Branded simple products redirect
+ * to their brand showcase (inc/brand-page.php), so only these keep the single
+ * product page. Null when the catalogue has none.
+ */
+export async function unbrandedProduct(request: APIRequestContext): Promise<StoreProduct | null> {
+  for (let page = 1; page <= 5; page++) {
+    const items = await storeProducts(request, `&page=${page}`);
+    const hit = items.find((p) => p.type === 'simple' && p.is_purchasable && p.is_in_stock && !(p.brands ?? []).length);
+    if (hit) return hit;
+    if (items.length < 100) break;
+  }
+  return null;
+}
+
+/** The products KWV tags `showcase` on dev (Ciao and Breezer): shown on their showcase, never sold. */
+export const SHOWCASE_ONLY = {
+  brand: process.env.KWV_SHOWCASE_ONLY_BRAND_SLUG ?? 'ciao',
+  productSlug: process.env.KWV_SHOWCASE_ONLY_PRODUCT_SLUG ?? 'ciao-cosmo',
+  productId: process.env.KWV_SHOWCASE_ONLY_PRODUCT_ID ?? '184219',
+  productName: process.env.KWV_SHOWCASE_ONLY_PRODUCT_NAME ?? 'CIAO COSMO',
+};
+
 export const COUPON = process.env.KWV_COUPON_CODE ?? '';
 
 /**
@@ -66,6 +115,7 @@ export const SCOPED_PAGES: { path: string; label: string }[] = [
   { path: '/careers/', label: 'Careers' },
   { path: '/news/', label: 'News' },
   { path: `/brand/${BRAND.slug}/`, label: 'Single Brand' },
+  { path: `/brand/${SHOWCASE_BRAND.slug}/showcase/`, label: 'Brand showcase' },
 ];
 
 /** Submitter address for form-submitting cases (a team inbox, never a client's). */
@@ -284,14 +334,19 @@ export async function storeCategories(request: APIRequestContext): Promise<Store
  * Never widen this list to make a run pass. A new error is a finding: report it.
  * Each entry names the owner so it can be deleted once the owner fixes it.
  */
+// FND-3 — woocommerce-google-analytics-pro (third-party plugin), not theme code.
+// trackEvents() binds to an element that only the single product and shop
+// templates have. Branded product pages now redirect to the brand showcase,
+// where it throws too. Accepted (Zared, 2026-12-04): products on the showcase
+// that can't be sold need no product analytics.
+const GA_PRO_TRACK_EVENTS = /Cannot read properties of null \(reading 'addEventListener'\)/;
+
 export const CONSOLE_ERROR_BASELINE: Record<string, RegExp[]> = {
   '/': [],
+  [`/product/${PRODUCT.slug}/`]: [GA_PRO_TRACK_EVENTS],
+  [`/brand/${SHOWCASE_BRAND.slug}/showcase/`]: [GA_PRO_TRACK_EVENTS],
   '/cart/': [],
-  '/shop/': [
-    // FND-3 — woocommerce-google-analytics-pro (third-party plugin), not theme code.
-    // trackEvents() binds to an element that isn't on the shop template.
-    /Cannot read properties of null \(reading 'addEventListener'\)/,
-  ],
+  '/shop/': [GA_PRO_TRACK_EVENTS],
   '/checkout/': [
     // FND-3 — same plugin; fires inside conversion tracking on the order path.
     /Cannot read properties of undefined \(reading 'ajax'\)/,
@@ -347,6 +402,7 @@ export const A11Y_TARGETS: A11yTarget[] = [
     },
   },
   { key: 'brand', label: 'Single Brand', path: `/brand/${BRAND.slug}/` },
+  { key: 'showcase', label: 'Brand showcase', path: `/brand/${SHOWCASE_BRAND.slug}/showcase/` },
   { key: 'product', label: 'Single product', path: `/product/${PRODUCT.slug}/` },
   { key: 'cart', label: 'Cart', path: '/cart/' },
   { key: 'checkout', label: 'Checkout', path: '/checkout/' },
@@ -392,16 +448,22 @@ const MINI_CART = 'aria-hidden-focus';
 // A11Y-F8 — homepage: five links ending …/ponchos/ have no accessible name.
 // A11Y-F9 — Careers modal: the Easy Apply "or" divider (desktop) and job title (phone) fail contrast.
 // A11Y-F10 — Cart/Checkout: the suggested-product Add to cart links fail contrast.
+// A11Y-F11 — WooCommerce core: the "Select options" button on a variable product
+//   (dev has one, 24088) is named "Select options for …", which doesn't contain
+//   its visible text. WooCommerce's markup, not the theme's; KWV sells simple
+//   products only. Not fixed by decision (Zared, 2026-12-04).
+const SELECT_OPTIONS = 'label-content-name-mismatch';
 const both = (...ids: string[]) => ({ desktop: [MINI_CART, ...ids], phone: [MINI_CART, ...ids] });
 
 export const A11Y_BASELINE: Record<string, { desktop: string[]; phone: string[] }> = {
   home: both('link-name'), // F8
-  shop: both('color-contrast', 'link-name'), // F3, F7
+  shop: both('color-contrast', 'link-name', SELECT_OPTIONS), // F3, F7, F11
   category: both('color-contrast', 'link-name'), // F4, F7
   brand: both('color-contrast', 'link-name'), // F4, F7
+  showcase: both('link-name'), // F7 (header logo link, as on every template)
   product: both('color-contrast', 'link-name'), // F3, F7
-  cart: both('color-contrast', 'link-name'), // F10, F7
-  checkout: both('color-contrast', 'link-name'), // F10, F7
+  cart: both('color-contrast', 'link-name', SELECT_OPTIONS), // F10, F7, F11 (cross-sells)
+  checkout: both('color-contrast', 'link-name', SELECT_OPTIONS), // F10, F7, F11 (cross-sells)
   about: both('color-contrast', 'link-name'), // F4, F7
   visit: both(),
   'careers-modal': both('color-contrast'), // F9
@@ -419,7 +481,8 @@ export function newA11yViolations(found: string[], key: string, width: 'desktop'
 
 /**
  * Regions that legitimately change between runs, masked in visual snapshots
- * (VIS-01): carousels mid-animation, prices, dates, the cart count and video.
+ * (VIS-01): carousels mid-animation, prices, dates, the cart count, video and
+ * the popularity-sorted product grid.
  */
 export function visualMasks(page: Page) {
   return [
@@ -428,6 +491,9 @@ export function visualMasks(page: Page) {
     page.locator('time, .wp-block-post-date, .wp-block-latest-posts__post-date'),
     page.locator('.wc-block-mini-cart__badge, .wc-block-mini-cart__amount'),
     page.locator('video, iframe'),
+    // Shop grids are sorted by popularity, so which products show (and where)
+    // changes as orders come in. The grid's layout is CAT-TC4's job.
+    page.locator('.wp-block-woocommerce-product-template > li'),
   ];
 }
 

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests (pre-launch regression, 2026-12-04)
+
+- **E2E specs match the brand shop/showcase behaviour.** A branded product URL now opens its brand showcase (`PDP-TC3`), so the product-page cases use an unbranded product picked from the Store API at run time. Search results may open a showcase (`SRCH-TC1`). The showcase has "Back to Home" instead of breadcrumbs (`BRAND-TC1`), up to 100 awards (`BRAND-TC2`), and the slider tests wait for a move to finish before the next click (`BRAND-TC4`).
+- **New showcase cases:**
+  - `#product-ID` links select a slide (`BRAND-TC11`);
+  - showcase-only products show "Product Not Available Online" with no price, cart or Continue to Shop (`BRAND-TC12`–`TC14`), stay out of the shop, search and Store API, and can't be added to the cart (`CAT-TC7`, `SRCH-TC2`);
+  - "Products shown first" leads the slider (`BRAND-TC15`);
+  - six awards stay a row (`BRAND-TC16`);
+  - every brand has a working shop and showcase (`CAT-TC6`).
+- **Mega menu cases follow Ollie Menu Designer's link + "Shop submenu" toggle markup.** `KBD-TC2` (Escape returns focus to the toggle) now passes, so it is a normal check instead of an expected failure.
+- **Other test updates:**
+  - the promo bar is expected off by default (`CAT-TC5`);
+  - the mini-cart button reads "Checkout" (`TC-002`);
+  - the WooCommerce Google Analytics Pro error on the showcase, and WooCommerce's "Select options" name mismatch, are added to the console and accessibility baselines as accepted third-party issues;
+  - the product visual baseline is replaced by the brand showcase.
+
 ## [1.1.0] - 2026-12-04
 
 ### Fixed

@@ -13,6 +13,8 @@ import {
   test,
   expect,
   PRODUCT,
+  SHOWCASE_BRAND,
+  SHOWCASE_ONLY,
   watchConsoleErrors,
   newConsoleErrors,
   addSeededProductToCart,
@@ -31,12 +33,20 @@ test.describe('Console-error budget @console', () => {
     });
   }
 
-  test(`TC-QG1 — no new console errors on the single product template`, async ({ page }) => {
+  // The product URL redirects to its brand showcase (Estimate 3439), so this
+  // covers the redirect and the showcase together.
+  test(`TC-QG1 — no new console errors on a product (brand showcase)`, async ({ page }) => {
     const watcher = watchConsoleErrors(page);
     await page.goto(`/product/${PRODUCT.slug}/`, { waitUntil: 'load' });
     await page.waitForLoadState('networkidle').catch(() => {});
-    // No dedicated baseline key: the product template must be error-free.
     expect(newConsoleErrors(watcher.errors(), `/product/${PRODUCT.slug}/`)).toEqual([]);
+  });
+
+  test(`TC-QG1 — no new console errors on a showcase-only brand`, async ({ page }) => {
+    const watcher = watchConsoleErrors(page);
+    await page.goto(`/brand/${SHOWCASE_ONLY.brand}/showcase/`, { waitUntil: 'load' });
+    await page.waitForLoadState('networkidle').catch(() => {});
+    expect(newConsoleErrors(watcher.errors(), `/brand/${SHOWCASE_BRAND.slug}/showcase/`)).toEqual([]);
   });
 
   test('TC-QG1 — no new console errors on /checkout/', async ({ page }) => {
