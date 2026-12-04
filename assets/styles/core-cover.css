@@ -7,17 +7,70 @@
 	}
 }
 
+/* Full-bleed Covers keep content on the site gutter. Core pads every Cover by
+   1em, and a Cover nested in a padded group has its constrained inner
+   container reset to no padding, which put the News, FAQ and Wine Club hero
+   text ~30px outside the rest of the page. The gutter lives on the inner
+   container (as on the featured-image heroes), never on the Cover itself, so
+   it can't double up. Inline side padding set in the editor still adds.
+--------------------------------------------- */
+
+.wp-block-cover.alignfull {
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.wp-block-cover.alignfull > .wp-block-cover__inner-container {
+	padding-left: var(--wp--style--root--padding-left);
+	padding-right: var(--wp--style--root--padding-right);
+}
+
+/* Featured-image heroes (Visit Us, History, Careers) — the transparent header
+   sits inside the Cover and the Cover is top-anchored, so any spare height
+   (min-height 600/720px) pooled *below* the title and pushed it up. Make the
+   inner container fill the Cover as a column and push everything after the
+   header to the bottom, so the title sits the same distance from the hero's
+   bottom edge as the homepage slides (~85–95px desktop, 74px mobile).
+--------------------------------------------- */
+
+.wp-block-cover:has(> .wp-block-cover__inner-container > .is-style-header-transparent) > .wp-block-cover__inner-container {
+	display: flex;
+	flex-direction: column;
+	align-self: stretch;
+}
+
+/* As flex items, the auto side margins of the constrained layout would
+   shrink-wrap and centre the wide content groups; keep them full width. */
+.wp-block-cover:has(> .wp-block-cover__inner-container > .is-style-header-transparent) > .wp-block-cover__inner-container > .alignwide {
+	width: 100%;
+}
+
+.wp-block-cover__inner-container > .is-style-header-transparent + * {
+	margin-top: auto;
+}
+
+@media (min-width: 782px) {
+	.wp-block-cover:has(> .wp-block-cover__inner-container > .is-style-header-transparent) > .wp-block-cover__inner-container {
+		padding-bottom: var(--wp--preset--spacing--90);
+	}
+}
+
 /* Scroll-down indicator — used by the kwv/home-hero pattern.
-   Bottom-right of the cover, aligned to the wide content edge,
+   Bottom-right of the hero, aligned to the wide content edge,
    clamped 40px in from the right and bottom. Pure CSS chevron,
    no JS; links to #content for a smooth jump past the hero.
+
+   Not scoped to `.wp-block-cover`: since the hero became a slideshow the
+   indicator sits on the `.kwv-hero-carousel` wrapper (a positioned grid
+   container, see carousel-block.css) alongside the carousel, so that it stays
+   static while the slides cycle behind it rather than travelling with a slide.
 --------------------------------------------- */
 
 html {
 	scroll-behavior: smooth;
 }
 
-.wp-block-cover .wp-block-buttons.kwv-scroll-indicator {
+.wp-block-buttons.kwv-scroll-indicator {
 	position: absolute;
 	z-index: 2;
 	margin: 0;
@@ -28,7 +81,7 @@ html {
 	);
 }
 
-.wp-block-cover .kwv-scroll-indicator .wp-block-button__link {
+.kwv-scroll-indicator .wp-block-button__link {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -44,7 +97,7 @@ html {
 	animation: kwv-scroll-bounce 1.8s ease-in-out infinite;
 }
 
-.wp-block-cover .kwv-scroll-indicator .wp-block-button__link::after {
+.kwv-scroll-indicator .wp-block-button__link::after {
 	content: "";
 	width: 0.85rem;
 	height: 0.85rem;
@@ -54,8 +107,8 @@ html {
 	transform: rotate(45deg);
 }
 
-.wp-block-cover .kwv-scroll-indicator .wp-block-button__link:hover,
-.wp-block-cover .kwv-scroll-indicator .wp-block-button__link:focus-visible {
+.kwv-scroll-indicator .wp-block-button__link:hover,
+.kwv-scroll-indicator .wp-block-button__link:focus-visible {
 	color: var(--wp--preset--color--brand-300);
 }
 
@@ -75,7 +128,7 @@ html {
 		scroll-behavior: auto;
 	}
 
-	.wp-block-cover .kwv-scroll-indicator .wp-block-button__link {
+	.kwv-scroll-indicator .wp-block-button__link {
 		animation: none;
 	}
 }

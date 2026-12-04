@@ -10,15 +10,16 @@
  * Post Types: wp_template
  * Inserter: false
  * Viewport Width: 1500
+ *
+ * @package kwv
  */
 
-$kwv_hero_image = esc_url( get_theme_file_uri( 'assets/images/wine-hero.png' ) );
 ?>
 
 <!-- wp:group {"tagName":"main","metadata":{"name":"News"},"align":"full","style":{"spacing":{"margin":{"top":"0","bottom":"0"},"blockGap":"0"}},"layout":{"type":"constrained"},"anchor":"content"} -->
-<main class="wp-block-group alignfull" id="content" style="margin-top:0;margin-bottom:0"><!-- wp:cover {"url":"<?php echo $kwv_hero_image; ?>","dimRatio":30,"overlayColor":"neutral-700","isUserOverlayColor":true,"minHeight":400,"minHeightUnit":"px","contentPosition":"center center","sizeSlug":"full","align":"full","layout":{"type":"constrained"}} -->
-<div class="wp-block-cover alignfull" style="min-height:400px"><img class="wp-block-cover__image-background size-full" alt="" src="<?php echo $kwv_hero_image; ?>" data-object-fit="cover"/><span aria-hidden="true" class="wp-block-cover__background has-neutral-700-background-color has-background-dim-30 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:group {"align":"wide","layout":{"type":"constrained"}} -->
-<div class="wp-block-group alignwide"><!-- wp:query-title {"type":"archive","showPrefix":false,"level":1,"align":"wide","textColor":"base","fontSize":"800","style":{"typography":{"fontStyle":"normal","fontWeight":"600","letterSpacing":"0.03em"}}} /--></div>
+<main class="wp-block-group alignfull" id="content" style="margin-top:0;margin-bottom:0"><!-- wp:cover {"url":"/wp-content/uploads/2026/07/Wine-Hero-Image.png","id":182457,"dimRatio":30,"overlayColor":"neutral-700","isUserOverlayColor":true,"minHeight":400,"minHeightUnit":"px","contentPosition":"center center","sizeSlug":"full","align":"full","layout":{"type":"constrained"}} -->
+<div class="wp-block-cover alignfull" style="min-height:400px"><img class="wp-block-cover__image-background wp-image-182457 size-full" alt="" src="/wp-content/uploads/2026/07/Wine-Hero-Image.png" data-object-fit="cover"/><span aria-hidden="true" class="wp-block-cover__background has-neutral-700-background-color has-background-dim-30 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:group {"align":"wide","layout":{"type":"constrained"}} -->
+<div class="wp-block-group alignwide"><!-- wp:query-title {"type":"archive","showPrefix":false,"align":"wide","style":{"typography":{"fontStyle":"normal","fontWeight":"600","letterSpacing":"0.03em"}},"textColor":"base","fontSize":"800"} /--></div>
 <!-- /wp:group --></div></div>
 <!-- /wp:cover -->
 
@@ -62,4 +63,3 @@ $kwv_hero_image = esc_url( get_theme_file_uri( 'assets/images/wine-hero.png' ) )
 <!-- /wp:columns --></div>
 <!-- /wp:group --></main>
 <!-- /wp:group -->
-

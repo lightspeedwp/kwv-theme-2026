@@ -15,10 +15,10 @@
 				"top": "0"
 			},
 			"padding": {
-				"top": "var:preset|spacing|50",
-				"right": "var:preset|spacing|20",
-				"bottom": "var:preset|spacing|50",
-				"left": "var:preset|spacing|20"
+				"top": "var:preset|spacing|70",
+				"right": "var(--wp--style--root--padding-right)",
+				"bottom": "var:preset|spacing|70",
+				"left": "var(--wp--style--root--padding-left)"
 			}
 		}
 	}

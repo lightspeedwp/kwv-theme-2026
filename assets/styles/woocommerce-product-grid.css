@@ -104,6 +104,42 @@
    reapplied here with enough specificity to beat WooCommerce's own button rules.
    ============================================ */
 
+/* Equal-height cards: every card in a grid row is as tall as the tallest one,
+   with the Add to Cart control pinned to the bottom.
+
+   The grid/flex item (li.wc-block-product) already stretches to the row height,
+   but its content — a template part wrapping the card group — only grows to its
+   own content height. Making that chain a column flex box with each level
+   growing lets the card fill the row. :has() scopes this to the KWV product
+   card, so any other Woo product template on the site is untouched.
+
+   Height has no theme.json equivalent, so this lives here rather than in
+   styles/sections/cards/product-card.json, per AGENTS.md → "Styling lives in
+   JSON". The card group's own layout is verticalAlignment:"top" (flex-start) in
+   the pattern, so the slack collects in one place instead of being spread
+   between every child. */
+.wc-block-product-template .wc-block-product:has( .is-style-product-card ) {
+	display: flex;
+	flex-direction: column;
+}
+
+.wc-block-product-template .wc-block-product > .wp-block-template-part:has( > .is-style-product-card ) {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+}
+
+.wc-block-product-template .wc-block-product .is-style-product-card {
+	flex: 1 1 auto;
+}
+
+/* All of that slack lands between the bottle-size/price row and the button, so
+   the Add to Cart control sits on the card's bottom padding edge in every card
+   regardless of how many lines the title wraps to. */
+.wc-block-product-template .is-style-product-card .wc-block-components-product-button {
+	margin-top: auto;
+}
+
 /* Inset brand divider: full width within its spacing-20 padded wrapper.
    (Separator width has no theme.json equivalent, so it lives here — a genuine
    css-selector rule, per AGENTS.md → "Styling lives in JSON".) */
@@ -121,32 +157,36 @@
    styles/blocks/button/add-to-cart.json for core/button + add-to-cart-with-options.
 
    Design: a black "button" plate (rounded only bottom-left, matching the card
-   corner) + a spacing-20 gap + a static gold circular "+" icon. On hover the
+   corner) + a spacing-20 gap + a static gold circular 50px "+" icon. On hover the
    plate flips — background to base, border and text to contrast — icon static. */
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart {
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart {
 	position: relative;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	gap: var(--wp--preset--spacing--30);
+	gap: var(--wp--preset--spacing--20);
 }
 
 /* Stretch the link's hit area across the whole row (plate + gap + icon) so a
    tap on the gold icon also adds to cart. The icon (::after below) stays
    pointer-events:none, so clicks over it fall through to this transparent
    overlay; hovering anywhere in the row therefore also triggers the flip. */
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link::before {
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link::before {
 	content: "";
 	position: absolute;
 	inset: 0;
 }
 
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link {
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link {
 	flex: 1 1 auto;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 45px;
+	/* Same height as the 50px "+" icon: the height is set directly and the
+	   global vertical button padding is dropped, so the two always match. */
+	min-height: 50px;
+	padding-block: 0;
+	padding-inline: var(--wp--preset--spacing--10);
 	background-color: var(--wp--preset--color--contrast);
 	color: var(--wp--preset--color--base);
 	border: 1px solid var(--wp--preset--color--contrast);
@@ -156,22 +196,25 @@
 	font-weight: var(--wp--custom--font-weight--semi-bold);
 	text-transform: uppercase;
 	letter-spacing: 0.075em;
+	/* Keep "Add to cart" on one line: in a 4-up grid the plate is only ~162px
+	   beside the 50px icon and its spacing-20 gap. */
+	white-space: nowrap;
 	transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
 
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link:hover,
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link:focus-visible {
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link:hover,
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart .wp-block-button__link:focus-visible {
 	background-color: var(--wp--preset--color--base);
 	color: var(--wp--preset--color--contrast);
 	border-color: var(--wp--preset--color--contrast);
 }
 
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart::after {
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart::after {
 	content: "";
-	flex: 0 0 52px;
+	flex: 0 0 50px;
 	align-self: center;
-	width: 52px;
-	height: 52px;
+	width: 50px;
+	height: 50px;
 	background-color: var(--wp--preset--color--brand-500);
 	-webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2045%2045'%20fill='none'%3E%3Ccircle%20cx='22.5'%20cy='22.5'%20r='22'%20stroke='%23000'/%3E%3Cline%20x1='22.5'%20y1='6'%20x2='22.5'%20y2='39'%20stroke='%23000'/%3E%3Cline%20x1='5.5'%20y1='23'%20x2='38.5'%20y2='23'%20stroke='%23000'/%3E%3C/svg%3E") center / contain no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2045%2045'%20fill='none'%3E%3Ccircle%20cx='22.5'%20cy='22.5'%20r='22'%20stroke='%23000'/%3E%3Cline%20x1='22.5'%20y1='6'%20x2='22.5'%20y2='39'%20stroke='%23000'/%3E%3Cline%20x1='5.5'%20y1='23'%20x2='38.5'%20y2='23'%20stroke='%23000'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -182,7 +225,7 @@
    button — redundant with the header mini-cart, and it wedges into the flex row
    between the plate and the icon. Hide its whole wrapper (not just the anchor)
    so it leaves no stray flex gap either. */
-.is-style-product-card .wc-block-components-product-button.is-style-add-to-cart > span:has(> .added_to_cart) {
+:is(.is-style-product-card, .kwv-brand-slide) .wc-block-components-product-button.is-style-add-to-cart > span:has(> .added_to_cart) {
 	display: none;
 }
 
@@ -225,44 +268,54 @@
 	row-gap: 2em;
 }
 
-/* Keep product cards large: never narrower than 300px.
+/* Keep product cards large: never narrower than 240px.
    WooCommerce's responsive (shrinkColumns) grid floors each column at 150px
    — `minmax(max(150px, calc(<n>% - gap)), 1fr)` — which lets cards get too
-   small on mid-size viewports. Raise the floor to 300px while preserving each
+   small on mid-size viewports. Raise the floor to 240px while preserving each
    pattern's intended column cap (the `calc(<n>% - gap)` term still wins on wide
-   screens, so archive stays 4-up / sidebar-archive 3-up). auto-fill then drops
-   the column count as the container narrows, so cards stay >=300px instead of
-   shrinking. `min(300px, 100%)` prevents horizontal overflow on phones whose
-   content column is itself narrower than 300px (it falls back to one full card).
-   The column gap is WooCommerce's default 1.25em (only row-gap is themed above). */
+   screens, so a columns-4 archive really renders 4-up). auto-fill then drops
+   the column count as the container narrows, so cards stay >=240px instead of
+   shrinking. `min(240px, 100%)` prevents horizontal overflow on phones whose
+   content column is itself narrower than 240px (it falls back to one full card).
+   The column gap is WooCommerce's default 1.25em (only row-gap is themed above).
+
+   Why 240px: it is the narrowest card that still holds the Add to Cart row
+   (135px plate + spacing|20 gap + 50px icon = 199px) inside the card's 20px
+   side padding. Below it the row spills into the right padding and the price
+   sits on the border. With the site gutter (2026-10-22) the Shop / category /
+   brand product column is ~1080px at 1440, where the 4-column cap
+   `calc(25% - 0.9375em)` is ~255px; the old 260px floor beat that term, so
+   auto-fill only fitted three tracks. 240px sits below the cap, so the cap
+   governs and the archives render 4-up from ~1420px wide (client request,
+   2026-09-18 and 2026-10-22). Narrower laptops (1280–1366) stay 3-up. */
 .wc-block-product-template__responsive.columns-2 {
-	grid-template-columns: repeat( auto-fill, minmax( max( min( 300px, 100% ), calc( 50% - 0.625em ) ), 1fr ) );
+	grid-template-columns: repeat( auto-fill, minmax( max( min( 240px, 100% ), calc( 50% - 0.625em ) ), 1fr ) );
 }
 
 .wc-block-product-template__responsive.columns-3 {
-	grid-template-columns: repeat( auto-fill, minmax( max( min( 300px, 100% ), calc( 33.33333% - 0.83333em ) ), 1fr ) );
+	grid-template-columns: repeat( auto-fill, minmax( max( min( 240px, 100% ), calc( 33.33333% - 0.83333em ) ), 1fr ) );
 }
 
 .wc-block-product-template__responsive.columns-4 {
-	grid-template-columns: repeat( auto-fill, minmax( max( min( 300px, 100% ), calc( 25% - 0.9375em ) ), 1fr ) );
+	grid-template-columns: repeat( auto-fill, minmax( max( min( 240px, 100% ), calc( 25% - 0.9375em ) ), 1fr ) );
 }
 
 .wc-block-product-template__responsive.columns-5 {
-	grid-template-columns: repeat( auto-fill, minmax( max( min( 300px, 100% ), calc( 20% - 1em ) ), 1fr ) );
+	grid-template-columns: repeat( auto-fill, minmax( max( min( 240px, 100% ), calc( 20% - 1em ) ), 1fr ) );
 }
 
 .wc-block-product-template__responsive.columns-6 {
-	grid-template-columns: repeat( auto-fill, minmax( max( min( 300px, 100% ), calc( 16.66667% - 1.04167em ) ), 1fr ) );
+	grid-template-columns: repeat( auto-fill, minmax( max( min( 240px, 100% ), calc( 16.66667% - 1.04167em ) ), 1fr ) );
 }
 
-/* Same 300px floor for the non-responsive flex layout (shrinkColumns:false,
+/* Same 240px floor for the non-responsive flex layout (shrinkColumns:false,
    e.g. the "You may also like" related-products grid on the single-product
    page). WooCommerce hands each item a fixed fractional width above 600px,
-   which can fall below 300px on mid-size screens; min-width holds the floor and
+   which can fall below 240px on mid-size screens; min-width holds the floor and
    flex-wrap reflows to fewer columns, while flex-grow lets a short final row
-   fill the width. min(300px, 100%) again avoids overflow on narrow phones. */
+   fill the width. min(240px, 100%) again avoids overflow on narrow phones. */
 .wc-block-product-template.is-flex-container > li {
-	min-width: min( 300px, 100% );
+	min-width: min( 240px, 100% );
 	flex-grow: 1;
 }
 

@@ -13,7 +13,8 @@
  *
  * Scope: `.alignfull:not(.cb-hero-slider)` targets the three front-page brand
  * carousels (Wine / Spirits / Agency), which sit under an `is-style-section-header`
- * title group. The full-bleed hero (`.cb-hero-slider`) keeps its centred arrows.
+ * title group. The full-bleed hero (`.cb-hero-slider`) runs arrow-less on autoplay
+ * and is styled separately at the bottom of this file.
  *
  * @package kwv
  */
@@ -28,10 +29,10 @@
 	/*
 	 * Right edge of the next-arrow, aligned to the alignwide content edge. On
 	 * viewports narrower than wideSize the calc goes negative, so max() falls
-	 * back to a small inset.
+	 * back to the site gutter.
 	 */
 	--kwv-carousel-nav-inset: max(
-		var( --wp--preset--spacing--30 ),
+		var( --wp--style--root--padding-right ),
 		calc( ( 100% - var( --wp--style--global--wide-size, 1520px ) ) / 2 )
 	);
 
@@ -39,6 +40,16 @@
 	 * against the rendered header-to-carousel gap to centre them in the title-text
 	 * band; adjust here if the section-header spacing changes. */
 	--kwv-carousel-nav-top: calc( -1 * var( --wp--preset--spacing--90 ) );
+}
+
+/*
+ * The arrows sit in the title row, so the title stops short of them: a long
+ * title ("Spirits Brands" on a phone) wraps instead of running under the
+ * arrows. The padding is inside the section header's bottom rule, which still
+ * runs full width.
+ */
+.is-style-section-header:has( + .wp-block-cb-carousel-v2.alignfull:not( .cb-hero-slider ) ) {
+	padding-right: calc( var( --wp--preset--spacing--80 ) + var( --wp--preset--spacing--30 ) + var( --wp--preset--spacing--10 ) );
 }
 
 /* Lift both arrows out of vertical-centre and up into the header row. */
@@ -69,4 +80,376 @@
 .wp-block-cb-carousel-v2.alignfull:not( .cb-hero-slider ) .cb-button-prev {
 	left: auto;
 	right: calc( var( --kwv-carousel-nav-inset ) + var( --wp--preset--spacing--80 ) );
+}
+
+/*
+ * RTL rows (the block's "RTL (Right-to-Left)" toggle, which is how the middle
+ * brand row counter-scrolls).
+ *
+ * The plugin already handles the arrows correctly for `.cb-rtl`: it moves
+ * `next` to the left slot and `prev` to the right, and mirrors each chevron so
+ * both still point outward. The net effect is arrows that look and behave
+ * exactly like the LTR rows — the right-hand arrow brings in new cards from the
+ * right in both cases. Nothing about that needs changing, and mirroring the
+ * `::after` here as well only cancelled the plugin's own flip and left the two
+ * chevrons pointing at each other.
+ *
+ * All that is needed is to keep them on the KWV inset rather than the plugin's
+ * default 10px side offset, which is what these two rules restate for RTL.
+ */
+.wp-block-cb-carousel-v2.alignfull.cb-rtl:not( .cb-hero-slider ) .cb-button-next {
+	right: calc( var( --kwv-carousel-nav-inset ) + var( --wp--preset--spacing--80 ) );
+}
+
+.wp-block-cb-carousel-v2.alignfull.cb-rtl:not( .cb-hero-slider ) .cb-button-prev {
+	right: var( --kwv-carousel-nav-inset );
+}
+
+
+/* Home hero slideshow — kwv/home-hero
+--------------------------------------------- */
+
+/**
+ * The hero is a `cb/carousel-v2` of full-bleed Cover slides sitting *under* a
+ * static transparent header, a static scroll-down chevron and static pagination
+ * dots. Only the slides cycle; everything layered over them stays put.
+ *
+ * Structure produced by the pattern:
+ *
+ *   .kwv-hero-carousel            (core/group — the stacking context)
+ *   ├── .is-style-header-transparent   logo / nav / account / cart
+ *   ├── .cb-hero-slider               the carousel (2+ Cover slides)
+ *   └── .kwv-scroll-indicator         bottom-right chevron → #content
+ *
+ * The header and the carousel are stacked into a single CSS grid cell rather than
+ * absolutely positioned, so the header keeps its natural height and its bottom
+ * border, and the imagery still runs full-bleed behind it.
+ *
+ * These rules live in CSS, not in a section-style JSON `css` field, because they
+ * have to out-specify core's layout rules (`:where(.is-layout-flow) > *` margins)
+ * — the block-style-variation compiler emits the JSON `css` field at `:where()`
+ * zero specificity, so it would lose.
+ */
+
+.wp-block-group.kwv-hero-carousel {
+	/*
+	 * Height of the transparent header, re-reserved inside each slide (see the
+	 * inner-container rule below). The header is stacked out of the slides' flow,
+	 * so without this the slide copy would ride up underneath the nav. Tuned
+	 * against the rendered header (site logo 96px + spacing|20 top/bottom + the
+	 * 1px bottom border); adjust here if the header's logo size or padding changes.
+	 */
+	--kwv-hero-header-height: 92px;
+
+	position: relative;
+	display: grid;
+	grid-template-columns: 100%;
+}
+
+/* Stack every direct child into the same grid cell. */
+.wp-block-group.kwv-hero-carousel > * {
+	grid-area: 1 / 1;
+	margin-block: 0;
+}
+
+/* Header on top of the imagery, pinned to the top of the cell. */
+.wp-block-group.kwv-hero-carousel > .is-style-header-transparent {
+	z-index: 3;
+	align-self: start;
+	/*
+	 * Put the header on the site gutter. On the featured-image heroes (Visit,
+	 * History, Careers) the header sits inside the Cover's inner container,
+	 * which already carries the gutter, so the header-transparent section style
+	 * zeroes its own side padding with `!important` (which is also why the
+	 * editor's padding control has no effect on this group). Here the header is
+	 * a direct child of the full-bleed carousel, so it takes the gutter itself.
+	 */
+	padding-left: var(--wp--style--root--padding-left) !important;
+	padding-right: var(--wp--style--root--padding-right) !important;
+}
+
+/*
+ * Guarantee a dark ground under the header regardless of which slide is showing,
+ * so the light nav/logo never washes out mid-transition. Sits above the slides
+ * but below the header.
+ */
+.wp-block-group.kwv-hero-carousel::before {
+	content: "";
+	position: absolute;
+	z-index: 2;
+	inset: 0 0 auto;
+	height: calc(var(--kwv-hero-header-height) * 2);
+	background: linear-gradient(to bottom, rgb(0 0 0 / 45%), rgb(0 0 0 / 0%));
+	pointer-events: none;
+}
+
+/* Slides sit at the bottom of the stack. */
+.wp-block-group.kwv-hero-carousel > .cb-hero-slider {
+	z-index: 1;
+}
+
+/*
+ * The plugin reserves a strip below `.swiper` for its pagination (bullet size x 4).
+ * The hero's dots sit over the slides instead, so that strip would only make the
+ * hero taller than its slides. Selector mirrors the plugin's own specificity
+ * (`[data-cb-pagination]`) so it wins regardless of stylesheet order.
+ */
+.wp-block-cb-carousel-v2.cb-hero-slider[data-cb-pagination="true"] .swiper-horizontal {
+	margin-block-end: 0;
+}
+
+/* Keep every slide the same height so the carousel doesn't jump between them. */
+.cb-hero-slider .cb-slide {
+	height: auto;
+}
+
+.cb-hero-slider .cb-slide > .wp-block-cover {
+	height: 100%;
+}
+
+/* Re-reserve the stacked-out header's height inside each slide. */
+.cb-hero-slider .wp-block-cover__inner-container {
+	padding-block-start: var(--kwv-hero-header-height);
+}
+
+/*
+ * Pagination dots: lifted up inside the slides (the plugin parks them 35px *below*
+ * by default) and recoloured for a dark hero, centred on the bottom edge clear of
+ * the bottom-right scroll chevron.
+ *
+ * Driven through the plugin's own custom properties rather than by overriding its
+ * selectors — those run up to (0,5,0), so a selector fight would be a losing game.
+ * Same approach as the nav-arrow block at the top of this file.
+ */
+.wp-block-cb-carousel-v2.cb-hero-slider {
+	--wp--custom--carousel-block--pagination-bottom: clamp(20px, 4vw, 40px);
+	--wp--custom--carousel-block--pagination-bullet-size: 10px;
+	--wp--custom--carousel-block--pagination-bullet-horizontal-gap: 5px;
+	--wp--custom--carousel-block--pagination-bullet-inactive-color: var(--wp--preset--color--base);
+	--wp--custom--carousel-block--pagination-bullet-inactive-opacity: 0.45;
+	--wp--custom--carousel-block--pagination-bullet-inactive-hover-opacity: 0.75;
+	--wp--custom--carousel-block--pagination-bullet-active-color: var(--wp--preset--color--base);
+	--wp--custom--carousel-block--pagination-bullet-active-opacity: 1;
+}
+
+/* Keyboard affordance — Swiper makes the bullets focusable buttons. */
+.wp-block-cb-carousel-v2.cb-hero-slider .cb-pagination .cb-pagination-bullet:focus-visible {
+	outline: 2px solid var(--wp--preset--color--base);
+	outline-offset: 3px;
+}
+
+@media (max-width: 781px) {
+	.wp-block-group.kwv-hero-carousel {
+		--kwv-hero-header-height: 84px;
+	}
+}
+
+/* Homepage brand marquees — kwv/front-page
+--------------------------------------------- */
+
+/**
+ * The three brand rows (Wine / Spirits / Agency) are ordinary `cb/carousel-v2`
+ * blocks. Their behaviour — autoplay, speed, pause-on-hover, arrows, loop, and
+ * each row's scroll direction via the block's "RTL (Right-to-Left)" toggle —
+ * is all set in the editor and is not overridden anywhere.
+ *
+ * What the block cannot express is card *sizing*: it saves a single breakpoint,
+ * so it can only say "two across below 1024, five above", which is what made
+ * the cards jump size across that boundary — ballooning to ~500px just under
+ * 1024 and shrinking to ~190px just over it. assets/js/brand-marquee.js hands
+ * sizing over by switching Swiper to `slidesPerView: "auto"`, at which point
+ * Swiper stops writing an inline width per slide and the `clamp()` below
+ * decides how many cards land on screen. That is the only thing overridden;
+ * all motion is the block's own.
+ *
+ * If that script does not run, Swiper's inline width overrides these rules and
+ * the row falls back to the plugin's paged behaviour, as configured.
+ */
+
+.kwv-brand-marquee {
+	/*
+	 * Gap between cards — constant at every viewport. A literal rather than a
+	 * spacing preset because Swiper takes `spaceBetween` as a plain number, and
+	 * this has to stay in step with the block's "Space between slides" setting.
+	 * Matches the upper bound of spacing|20.
+	 */
+	--kwv-marquee-gap: 20px;
+
+	/*
+	 * Card width bounds. The floor is a two-up card on a 375px viewport
+	 * ( ( 375 - 20 ) / 2 ); the ceiling is the design's largest brand card.
+	 */
+	--kwv-marquee-card-min: 177px;
+	--kwv-marquee-card-max: 420px;
+
+	/* Cards across at the design's desktop width. */
+	--kwv-marquee-cards: 5;
+
+	/*
+	 * Hold the cards inside the site gutter instead of running them to the
+	 * viewport edge. The row stays `alignfull`; the padding brings the slider
+	 * back in line with the section headings above it — the gutter, or the
+	 * wide-size edge once the viewport is wider than that (same inset as the
+	 * arrows, --kwv-carousel-nav-inset).
+	 */
+	padding-left: max( var( --wp--style--root--padding-left ), calc( ( 100% - var( --wp--style--global--wide-size, 1520px ) ) / 2 ) );
+	padding-right: max( var( --wp--style--root--padding-right ), calc( ( 100% - var( --wp--style--global--wide-size, 1520px ) ) / 2 ) );
+
+	/*
+	 * Gives the `cqw` unit below the width of the full-bleed block itself,
+	 * which — unlike `vw` — excludes the scrollbar.
+	 */
+	container-type: inline-size;
+}
+
+/*
+ * Card width. Five across at desktop widths; below that the clamp floor holds
+ * the card at its two-up phone size and above it the 420px ceiling holds, so a
+ * wider viewport shows *more* cards rather than fatter ones. The gap never
+ * changes, at any width.
+ */
+.kwv-brand-marquee .cb-slide {
+	width: clamp(
+		var( --kwv-marquee-card-min ),
+		calc(
+			( 100cqw - ( var( --kwv-marquee-cards ) - 1 ) * var( --kwv-marquee-gap ) ) /
+				var( --kwv-marquee-cards )
+		),
+		var( --kwv-marquee-card-max )
+	);
+	height: auto;
+}
+
+/*
+ * The image fills the card. Every brand block supplied by KWV is 1.438:1
+ * (345x240, 719x500 and 1438x1000 all reduce to it), so `cover` crops nothing
+ * on correctly-sized artwork and only guards against an odd one out.
+ */
+.kwv-brand-marquee .wp-block-image {
+	margin-block: 0;
+}
+
+.kwv-brand-marquee .wp-block-image,
+.kwv-brand-marquee .wp-block-image > a {
+	display: block;
+}
+
+.kwv-brand-marquee .wp-block-image img {
+	display: block;
+	width: 100%;
+	height: auto;
+	object-fit: cover;
+	aspect-ratio: 719 / 500;
+}
+
+/* Visit venue carousels — kwv/visit-venues
+--------------------------------------------- */
+
+/**
+ * Each venue on Visit Us (KWV Emporium, Cathedral Cellar, House of Fire) is a
+ * one-slide-at-a-time `cb/carousel-v2` of image/text column slides. Arrows on,
+ * dots off and no autoplay are all block settings; this only places the arrows.
+ *
+ * Desktop: the carousel is padded in from the alignwide edges by a gutter on
+ * each side and the arrows sit centred in those gutters, beside the slide
+ * rather than over it.
+ *
+ * Phones (≤781px, where core stacks the columns): no side gutters, so the
+ * slide gets the full width, and the arrows drop into a strip beneath it as a
+ * centred pair.
+ *
+ * Driven through the plugin's custom properties where it has them, as with
+ * the brand rows above.
+ */
+
+.wp-block-cb-carousel-v2.kwv-venue-carousel {
+	--wp--custom--carousel-block--navigation-size: var( --wp--preset--spacing--30 );
+	--wp--custom--carousel-block--navigation-color: var( --wp--preset--color--neutral-800 );
+	--wp--custom--carousel-block--navigation-hover-color: var( --wp--preset--color--neutral-900 );
+
+	/* Arrow hit area — larger than the glyph so it stays an easy tap target. */
+	--kwv-venue-nav-hit: var( --wp--preset--spacing--50 );
+
+	/* Space reserved either side of the slide for the arrows. */
+	--kwv-venue-nav-gutter: var( --wp--preset--spacing--80 );
+
+	padding-inline: var( --kwv-venue-nav-gutter );
+}
+
+/*
+ * Slides share the tallest slide's height, so the section doesn't jump, and
+ * shorter slides centre their columns in that height rather than riding up.
+ */
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-slide {
+	display: flex;
+	align-items: center;
+	height: auto;
+}
+
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-slide > .wp-block-columns {
+	flex: 1;
+}
+
+/*
+ * Every slide image fills its column at the same 3:2, whatever its source
+ * size — otherwise a smaller upload renders at its natural width and the
+ * slides don't line up as you page through.
+ */
+.wp-block-cb-carousel-v2.kwv-venue-carousel .wp-block-image img {
+	width: 100%;
+}
+
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-prev,
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-next {
+	width: var( --kwv-venue-nav-hit );
+	height: var( --kwv-venue-nav-hit );
+	margin-top: calc( var( --kwv-venue-nav-hit ) / -2 );
+}
+
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-prev::after,
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-next::after {
+	-webkit-text-stroke: 0.04em currentColor;
+	text-stroke: 0.04em currentColor;
+}
+
+/* Centred in the side gutters. */
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-prev {
+	left: calc( ( var( --kwv-venue-nav-gutter ) - var( --kwv-venue-nav-hit ) ) / 2 );
+	right: auto;
+}
+
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-next {
+	left: auto;
+	right: calc( ( var( --kwv-venue-nav-gutter ) - var( --kwv-venue-nav-hit ) ) / 2 );
+}
+
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-prev:focus-visible,
+.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-next:focus-visible {
+	outline: 2px solid var( --wp--preset--color--brand-500 );
+	outline-offset: 2px;
+}
+
+@media (max-width: 781px) {
+	.wp-block-cb-carousel-v2.kwv-venue-carousel {
+		/* Gap between the pair of arrows beneath the slide. */
+		--kwv-venue-nav-gap: var( --wp--preset--spacing--20 );
+
+		padding-inline: 0;
+		padding-block-end: calc( var( --kwv-venue-nav-hit ) + var( --wp--preset--spacing--30 ) );
+	}
+
+	.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-prev,
+	.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-next {
+		top: auto;
+		bottom: 0;
+		margin-top: 0;
+	}
+
+	.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-prev {
+		left: calc( 50% - var( --kwv-venue-nav-hit ) - var( --kwv-venue-nav-gap ) / 2 );
+	}
+
+	.wp-block-cb-carousel-v2.kwv-venue-carousel .cb-button-next {
+		right: calc( 50% - var( --kwv-venue-nav-hit ) - var( --kwv-venue-nav-gap ) / 2 );
+	}
 }

@@ -25,9 +25,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const STORE       = 'kwv/megamenu';
-const MODULE_ID   = 'kwv-mega-menu';
+const STORE        = 'kwv/megamenu';
+const MODULE_ID    = 'kwv-mega-menu';
 const STYLE_HANDLE = 'kwv-mega-menu';
+const PANEL_HANDLE = 'kwv-mega-menu-panel';
+const HOVER_HANDLE = 'kwv-mega-menu-hover';
 
 /**
  * Register the Interactivity API view module and the mega-menu stylesheet.
@@ -55,6 +57,53 @@ function register_assets() {
 	);
 }
 add_action( 'init', __NAMESPACE__ . '\register_assets' );
+
+/**
+ * Load the native-nav mega menu's scripts, and only for that variant.
+ *
+ * The nav variant's fold-out columns are absolutely positioned, so nothing in
+ * flow can size the panel around them. assets/js/mega-menu-panel.js measures the
+ * tallest column and publishes it as a custom property the stylesheet reads —
+ * which is what keeps the panel fitting as the client adds categories.
+ * assets/js/mega-menu-hover.js keeps a column open until another row is hovered,
+ * so a short column opened from a low row can still be reached. Gated on the
+ * wrapper's own class, the same way the carousel scripts are gated, so the
+ * shortcode variant and the other Ollie dropdowns don't pay for them.
+ *
+ * @param string $block_content Rendered block HTML.
+ * @return string Unchanged block HTML.
+ */
+function enqueue_nav_scripts( $block_content ) {
+
+	if ( false === strpos( (string) $block_content, 'kwv-mega-menu-nav-wrap' ) ) {
+		return $block_content;
+	}
+
+	wp_enqueue_script(
+		PANEL_HANDLE,
+		get_theme_file_uri( 'assets/js/mega-menu-panel.js' ),
+		array(),
+		\Kwv\asset_version( 'assets/js/mega-menu-panel.js' ),
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+
+	wp_enqueue_script(
+		HOVER_HANDLE,
+		get_theme_file_uri( 'assets/js/mega-menu-hover.js' ),
+		array(),
+		\Kwv\asset_version( 'assets/js/mega-menu-hover.js' ),
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+
+	return $block_content;
+}
+add_filter( 'render_block_ollie/mega-menu', __NAMESPACE__ . '\enqueue_nav_scripts' );
 
 /**
  * Register the [kwv_mega_menu] shortcode.
@@ -157,10 +206,12 @@ function render( $atts ) {
 		$children = get_children( $p->term_id );
 		foreach ( $children as $c ) {
 			if ( '' === $default_child ) {
-				$default_child = $c->slug; // first child fallback.
+				// First child fallback.
+				$default_child = $c->slug;
 			}
 			if ( get_children( $c->term_id ) ) {
-				$default_child = $c->slug; // prefer first child with grandchildren.
+				// Prefer the first child with grandchildren.
+				$default_child = $c->slug;
 				break;
 			}
 		}
@@ -183,12 +234,12 @@ function render( $atts ) {
 		data-wp-interactive="<?php echo esc_attr( STORE ); ?>"
 		data-wp-context="<?php echo esc_attr( $root_context ); ?>"
 	>
-		<?php // Column 1 — parents. ?>
+		<?php /* Column 1 — parents. */ ?>
 		<ul class="kwv-mega-menu__col kwv-mega-menu__parents" role="list">
 			<?php foreach ( $parents as $parent ) : ?>
 				<?php
-				$children      = get_children( $parent->term_id );
-				$first_child   = '';
+				$children    = get_children( $parent->term_id );
+				$first_child = '';
 				foreach ( $children as $c ) {
 					if ( '' === $first_child ) {
 						$first_child = $c->slug;
@@ -221,7 +272,7 @@ function render( $atts ) {
 			<?php endforeach; ?>
 		</ul>
 
-		<?php // Column 2 — children (one list per parent, only the active one shown). ?>
+		<?php /* Column 2 — children (one list per parent, only the active one shown). */ ?>
 		<div class="kwv-mega-menu__col kwv-mega-menu__children">
 			<?php foreach ( $parents as $parent ) : ?>
 				<?php $children = get_children( $parent->term_id ); ?>
@@ -254,7 +305,7 @@ function render( $atts ) {
 			<?php endforeach; ?>
 		</div>
 
-		<?php // Column 3 — grandchildren (one list per child, only the active one shown). ?>
+		<?php /* Column 3 — grandchildren (one list per child, only the active one shown). */ ?>
 		<div class="kwv-mega-menu__col kwv-mega-menu__grandchildren">
 			<?php foreach ( $parents as $parent ) : ?>
 				<?php foreach ( get_children( $parent->term_id ) as $child ) : ?>
@@ -262,10 +313,18 @@ function render( $atts ) {
 					<?php if ( ! $grandchildren ) : ?>
 						<?php continue; ?>
 					<?php endif; ?>
+					<?php
+					$list_context = wp_json_encode(
+						array(
+							'parentSlug' => $parent->slug,
+							'childSlug'  => $child->slug,
+						)
+					);
+					?>
 					<ul
 						class="kwv-mega-menu__list"
 						role="list"
-						data-wp-context="<?php echo esc_attr( wp_json_encode( array( 'parentSlug' => $parent->slug, 'childSlug' => $child->slug ) ) ); ?>"
+						data-wp-context="<?php echo esc_attr( $list_context ); ?>"
 						data-wp-bind--hidden="!state.isGrandchildVisible"
 					>
 						<?php foreach ( $grandchildren as $grandchild ) : ?>

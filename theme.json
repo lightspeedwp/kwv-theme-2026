@@ -201,7 +201,7 @@
 			"lineHeight": {
 				"snug": "1.125",
 				"heading": "1.25",
-				"button": "1.35",	
+				"button": "1.35",
 				"body": "1.5"
 			},
 			"letterSpacing": {
@@ -214,7 +214,8 @@
 				"button": {
 					"padding-horizontal": "clamp(32px, 14vw, 48px)",
 					"padding-vertical": "clamp(14px, 10vw, 18px)"
-				}
+				},
+				"gutter": "clamp(1.375rem, calc(0.5rem + 2.5vw), 2.75rem)"
 			}
 		},
 		"layout": {
@@ -422,9 +423,56 @@
 					]
 				},
 				{
-					"fontFamily": "Poppins, sans-serif",
-					"name": "Poppins",
-					"slug": "body"
+					"fontFamily": "Lato, sans-serif",
+					"name": "Lato",
+					"slug": "body",
+					"fontFace": [
+						{
+							"fontDisplay": "swap",
+							"fontFamily": "Lato",
+							"fontStyle": "normal",
+							"fontWeight": "100",
+							"src": [
+								"file:./assets/fonts/lato/Lato-100-normal.woff2"
+							]
+						},
+						{
+							"fontDisplay": "swap",
+							"fontFamily": "Lato",
+							"fontStyle": "normal",
+							"fontWeight": "300",
+							"src": [
+								"file:./assets/fonts/lato/Lato-300-normal.woff2"
+							]
+						},
+						{
+							"fontDisplay": "swap",
+							"fontFamily": "Lato",
+							"fontStyle": "normal",
+							"fontWeight": "400",
+							"src": [
+								"file:./assets/fonts/lato/Lato-400-normal.woff2"
+							]
+						},
+						{
+							"fontDisplay": "swap",
+							"fontFamily": "Lato",
+							"fontStyle": "normal",
+							"fontWeight": "700",
+							"src": [
+								"file:./assets/fonts/lato/Lato-700-normal.woff2"
+							]
+						},
+						{
+							"fontDisplay": "swap",
+							"fontFamily": "Lato",
+							"fontStyle": "normal",
+							"fontWeight": "900",
+							"src": [
+								"file:./assets/fonts/lato/Lato-900-normal.woff2"
+							]
+						}
+					]
 				},
 				{
 					"fontFamily": "\"Bodoni Moda\", serif",
@@ -695,7 +743,7 @@
 				}
 			},
 			"core/paragraph": {
-				"css": "&.has-background { padding: var(--wp--preset--spacing--20) }"
+				"css": "& { overflow-wrap: break-word; } &.has-background { padding: var(--wp--preset--spacing--20) }"
 			},
 			"core/post-template": {
 				"elements": {
@@ -1054,14 +1102,14 @@
 			"blockGap": "var:preset|spacing|60",
 			"padding": {
 				"top": "0",
-				"right": "var:preset|spacing|20",
+				"right": "var(--wp--custom--spacing--gutter)",
 				"bottom": "0",
-				"left": "var:preset|spacing|20"
+				"left": "var(--wp--custom--spacing--gutter)"
 			}
 		},
 		"typography": {
 			"fontFamily": "var:preset|font-family|body",
-			"fontSize": "var:preset|font-size|300",
+			"fontSize": "var:preset|font-size|200",
 			"fontWeight": "var:custom|font-weight|regular",
 			"lineHeight": "var:custom|line-height|body"
 		}
@@ -1088,14 +1136,6 @@
 				"page",
 				"post"
 			]
-		},
-		{
-			"name": "page-with-sidebar",
-			"title": "Page (With Sidebar)",
-			"postTypes": [
-				"post",
-				"page"
-			]
 		}
 	],
 	"templateParts": [
@@ -1120,11 +1160,6 @@
 			"area": "footer"
 		},
 		{
-			"name": "sidebar",
-			"title": "Sidebar",
-			"area": "sidebar"
-		},
-		{
 			"name": "shop-mega-menu-dynamic",
 			"title": "Shop Mega Menu (Dynamic)",
 			"area": "menu"
@@ -1145,6 +1180,11 @@
 			"area": "menu"
 		},
 		{
+			"name": "lifestyle-dropdown-menu",
+			"title": "Lifestyle Dropdown Menu",
+			"area": "menu"
+		},
+		{
 			"name": "promo-bar",
 			"title": "Promo Bar",
 			"area": "header"
@@ -1152,6 +1192,11 @@
 		{
 			"name": "product-card",
 			"title": "Product Card",
+			"area": "uncategorized"
+		},
+		{
+			"name": "brand-product-slide",
+			"title": "Brand Product Slide",
 			"area": "uncategorized"
 		},
 		{

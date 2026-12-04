@@ -37,10 +37,13 @@
 	flex-wrap: nowrap;
 	align-items: flex-start;
 	gap: var(--wp--preset--spacing--40);
-	max-width: var(--wp--style--global--wide-size, 1280px);
+	max-width: calc( var( --wp--style--global--wide-size, 1280px ) + var( --wp--style--root--padding-left ) + var( --wp--style--root--padding-right ) );
 	margin-inline: auto;
 	padding-block: var(--wp--preset--spacing--40);
-	padding-inline: var(--wp--preset--spacing--30);
+	/* Site gutter, so the panel content lines up with the logo (max-width
+	   above adds it back so the content box stays the wide size). */
+	padding-left: var(--wp--style--root--padding-left);
+	padding-right: var(--wp--style--root--padding-right);
 }
 
 /* Columns 1–3 wrapper (the interactive region). */
@@ -176,16 +179,19 @@
 }
 
 /* The wrap is a core/columns block (70% nav | 30% search). Columns own the
-   row layout + gap; we only constrain the width, centre it, pad it, align the
-   columns to the top, and reserve height for the absolutely-positioned flyout
-   columns (which are out of flow, so the row can't grow to contain them). */
+   row layout + gap; we only constrain the width, centre it, pad it and align the
+   columns to the top. The side padding is the site gutter, so the menu lines up
+   with the logo above it. The panel's height comes from the nav below, not from
+   here — see the min-block-size note there. */
 .kwv-mega-menu-nav-wrap {
 	align-items: flex-start;
-	max-width: var(--wp--style--global--wide-size, 1280px);
+	/* Wide size plus the gutter either side, so the content box is the wide
+	   size and lines up with the header on screens wider than it. */
+	max-width: calc( var( --wp--style--global--wide-size, 1280px ) + var( --wp--style--root--padding-left ) + var( --wp--style--root--padding-right ) );
 	margin-inline: auto;
 	padding-block: var(--wp--preset--spacing--40);
-	padding-inline: var(--wp--preset--spacing--30);
-	min-block-size: 26rem;
+	padding-left: var(--wp--style--root--padding-left);
+	padding-right: var(--wp--style--root--padding-right);
 }
 
 /* The nav is pinned to a single column's width so its fold-out flyouts
@@ -195,6 +201,18 @@
 .kwv-mega-menu-nav-wrap .wp-block-navigation.is-style-mega-menu-nav {
 	width: 13.75rem;
 	flex: 0 0 auto;
+	/* The fold-out columns are position:absolute (co-planar, all anchored to the
+	   top of this nav), so they are out of flow and can never grow the panel that
+	   has to contain them. A hard-coded height here is a guess about the deepest
+	   branch and goes stale the moment an editor adds a category — which is how
+	   Lifestyle > Glassware & Barware / Wine Accessories ended up hanging out of
+	   the bottom of the panel.
+
+	   assets/js/mega-menu-panel.js measures the tallest column and publishes it
+	   here as --kwv-mega-menu-panel-block-size, so the panel fits whatever the
+	   client puts in the menu. The fallback is the old fixed floor, which is what
+	   a no-JS visitor gets. */
+	min-block-size: var(--kwv-mega-menu-panel-block-size, 26rem);
 }
 
 /* Search fills its 30% column; underline field, no right-margin hack needed. */
@@ -254,12 +272,14 @@
 }
 
 .is-style-mega-menu-nav .wp-block-navigation-item:hover,
-.is-style-mega-menu-nav .wp-block-navigation-item:focus-within {
+.is-style-mega-menu-nav .wp-block-navigation-item:focus-within,
+.is-style-mega-menu-nav .wp-block-navigation-item.is-kwv-open {
 	border-bottom-color: var(--wp--preset--color--brand-500);
 }
 
 .is-style-mega-menu-nav .wp-block-navigation-item:hover > .wp-block-navigation-item__content,
-.is-style-mega-menu-nav .wp-block-navigation-item:focus-within > .wp-block-navigation-item__content {
+.is-style-mega-menu-nav .wp-block-navigation-item:focus-within > .wp-block-navigation-item__content,
+.is-style-mega-menu-nav .wp-block-navigation-item.is-kwv-open > .wp-block-navigation-item__content {
 	color: var(--wp--preset--color--brand-600);
 	text-decoration: none !important;
 }
@@ -268,23 +288,35 @@
    Scoped to an OPEN panel (toggle aria-expanded="true") so these visibility
    overrides never fire while the panel is closed — otherwise they'd flip a
    column back to visibility:visible against the plugin's visibility:hidden
-   close, leaving it hit-testable and keyboard-focusable inside a "closed" menu. */
-[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav .wp-block-navigation-item:hover > .wp-block-navigation__submenu-container,
-[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav .wp-block-navigation-item:focus-within > .wp-block-navigation__submenu-container {
+   close, leaving it hit-testable and keyboard-focusable inside a "closed" menu.
+
+   These :hover rules are the no-JS fallback. Once assets/js/mega-menu-hover.js
+   marks the nav `has-hover-intent`, the open row's `is-kwv-open` class drives
+   the reveal instead (next rule), so a column stays open after the pointer
+   leaves its row and only closes when a sibling row is hovered. Pure :hover
+   dropped the column the moment the pointer crossed to it — co-planar columns
+   are top-aligned, so a low row's short column is never next to the row. */
+[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav:not(.has-hover-intent) .wp-block-navigation-item:hover > .wp-block-navigation__submenu-container,
+[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav:not(.has-hover-intent) .wp-block-navigation-item:focus-within > .wp-block-navigation__submenu-container {
+	visibility: visible;
+	opacity: 1;
+}
+
+[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav.has-hover-intent .wp-block-navigation-item.is-kwv-open > .wp-block-navigation__submenu-container {
 	visibility: visible;
 	opacity: 1;
 }
 
 /* Pre-open the first parent's column by default (only while the panel is open).
    Lives here (not in the block style) because WordPress strips :first-child out
-   of the css field. */
-[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav .wp-block-navigation__container > .wp-block-navigation-item:first-child > .wp-block-navigation__submenu-container {
+   of the css field. No-JS only — the hover script opens the first parent itself. */
+[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav:not(.has-hover-intent) .wp-block-navigation__container > .wp-block-navigation-item:first-child > .wp-block-navigation__submenu-container {
 	visibility: visible;
 	opacity: 1;
 }
 
 /* Hide the pre-opened first column once another parent is the one being hovered. */
-[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav .wp-block-navigation__container:hover > .wp-block-navigation-item:first-child:not(:hover):not(:focus-within) > .wp-block-navigation__submenu-container {
+[aria-expanded="true"] ~ .wp-block-ollie-mega-menu__menu-container .is-style-mega-menu-nav:not(.has-hover-intent) .wp-block-navigation__container:hover > .wp-block-navigation-item:first-child:not(:hover):not(:focus-within) > .wp-block-navigation__submenu-container {
 	visibility: hidden;
 	opacity: 0;
 }
