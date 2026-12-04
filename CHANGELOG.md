@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Fixed
 
 - **Brand showcase spacing for products not sold online.** In `assets/styles/woocommerce-brand-page.css`: the "Product Not Available Online" note now keeps the Product Details column's gap (spacing-40) instead of touching the line above. A "PRODUCT DETAIL" label typed into a description (a bold-only paragraph) now sits close to the line after it (spacing-5), not a full paragraph gap away. Empty trailing paragraphs in a description no longer add space.
