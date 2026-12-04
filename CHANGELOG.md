@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Changed (Neo's final brand showcase feedback, 2026-12-03)
 
 - **The brand showcase is sorted by popularity.** `showcase_orderby()` in `inc/brand-page.php` sets the showcase's default sorting to popularity, whatever the shop's default sorting is. The KWV Enhancements plugin then moves the products chosen under the brand's new "Products shown first" field to the front, in the order set there. A brand with nothing chosen is sorted by popularity only.
