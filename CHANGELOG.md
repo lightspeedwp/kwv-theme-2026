@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Dependabot** for weekly npm (root and `tests/e2e`), Composer and GitHub Actions updates, with a 7-day cooldown.
+
+### Changed
+
+- **Development tooling refreshed.** npm dev tooling moved to the newest in-range versions (`npm audit`: 0 vulnerabilities; `cross-spawn` 7.1.2, `minimatch` 11.0.12, `eslint` 10.16.0, `vitest` 5.1.2, `jsdom` 31.0.1) and Composer dev tooling within its declared ranges (`phpstan/phpstan` 2.4.0, `phpunit/phpunit` 9.6.39, `brain/monkey` 2.8.0, WordPress stubs 7.2.0). The stale PHPStan baseline entry for `esc_attr` in `inc/term-banner.php` is removed because the updated stubs no longer report it. No shipped theme file changes.
+- **CI runs on Node 26 and PHP 8.4** (was Node 24 and PHP 8.2), and `actions/setup-node` is updated to v7.2.0.
+
 ## [1.1.0] - 2026-12-04
 
 ### Fixed
