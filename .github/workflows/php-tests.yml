@@ -3,6 +3,7 @@ name: PHP tests
 on:
   pull_request:
     branches: [develop, main, master]
+  workflow_dispatch:
 
 permissions:
   contents: read
