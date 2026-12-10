@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (mega menu alignment, 2026-12-10)
+
+- **Shop mega menu first-level links are left-aligned again.** Since WordPress 7.2, core aligns vertical navigation blocks through `--navigation-layout-text-align`, which the centred main navigation sets and the nested mega menu nav inherited, so "All Wines", "All Spirits" and the rest were centred while the deeper columns stayed left-aligned. The Mega Menu Nav block style now resets the variable to `start` (`styles/blocks/navigation/mega-menu-nav.json`).
+
 ### Fixed (home page menus, 2026-12-10)
 
 - **Home page carousel arrows no longer show through an open menu.** On the home page hero the header is `z-index: 3`, so the mobile menu overlay and the mega menu panels inside it were capped at 3, and the brand carousel arrows (`z-index: 10`) painted over the open mobile menu. The header is now lifted while the mobile menu or a mega menu is open (`assets/styles/carousel-block.css`). Other pages use the sticky header and were not affected.
