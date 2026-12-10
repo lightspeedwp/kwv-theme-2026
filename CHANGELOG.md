@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (brand showcase feedback, 2026-12-10)
+
+- **Brand awards sit under the brand introduction on mobile and tablet.** On narrow screens the awards row stacked straight under the product thumbnails and read as a second slider. The showcase pattern (`patterns/woo-brand-archive.php`) now holds two copies of the Brand Awards block, switched with core's viewport visibility: one under the introduction for mobile and tablet (782px and below), and the one in the Brand Links column for desktop. The intro copy uses the same compact, centred medals as the desktop row (`assets/styles/woocommerce-brand-page.css`), and an intro holding only the hidden awards still collapses on desktop. E2E: awards selectors are scoped to the visible copy (`BRAND-TC2`, `BRAND-TC16`), and new case `BRAND-TC17` checks the phone placement.
+
 ### Tests (pre-launch regression, 2026-12-04)
 
 - **E2E specs match the brand shop/showcase behaviour.** A branded product URL now opens its brand showcase (`PDP-TC3`), so the product-page cases use an unbranded product picked from the Store API at run time. Search results may open a showcase (`SRCH-TC1`). The showcase has "Back to Home" instead of breadcrumbs (`BRAND-TC1`), up to 100 awards (`BRAND-TC2`), and the slider tests wait for a move to finish before the next click (`BRAND-TC4`).

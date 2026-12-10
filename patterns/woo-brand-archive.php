@@ -26,6 +26,8 @@
 <p class="has-200-font-size"><?php esc_html_e( 'The brand introduction appears here. It is entered on the Brand under Products → Brands.', 'kwv' ); ?></p>
 <!-- /wp:paragraph -->
 
+<!-- wp:kwv/brand-awards {"metadata":{"name":"Brand Awards (mobile and tablet)","blockVisibility":{"viewport":{"desktop":false}}},"className":"kwv-brand-intro__awards"} /-->
+
 <!-- wp:separator {"align":"wide","className":"is-style-separator-thin kwv-rule-brand"} -->
 <hr class="wp-block-separator alignwide has-alpha-channel-opacity is-style-separator-thin kwv-rule-brand"/>
 <!-- /wp:separator --></div>
@@ -56,7 +58,7 @@
 <!-- /wp:column -->
 
 <!-- wp:column {"width":"50%","metadata":{"name":"Brand Links"},"className":"kwv-brand-links","style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
-<div class="wp-block-column kwv-brand-links" style="flex-basis:50%"><!-- wp:kwv/brand-awards {"className":"kwv-brand-links__awards"} /-->
+<div class="wp-block-column kwv-brand-links" style="flex-basis:50%"><!-- wp:kwv/brand-awards {"metadata":{"name":"Brand Awards (desktop)","blockVisibility":{"viewport":{"mobile":false,"tablet":false}}},"className":"kwv-brand-links__awards"} /-->
 
 <!-- wp:separator {"className":"is-style-separator-thin kwv-rule-brand"} -->
 <hr class="wp-block-separator has-alpha-channel-opacity is-style-separator-thin kwv-rule-brand"/>
