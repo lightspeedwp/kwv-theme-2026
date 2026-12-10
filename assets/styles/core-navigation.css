@@ -153,6 +153,20 @@ body.rtl .wp-block-navigation__responsive-container.is-menu-open .wp-block-navig
 }
 
 
+/* Left-justified navs really are left-aligned
+--------------------------------------------------------------------------- */
+/* Since WordPress 7.2 core aligns vertical navs with
+   `text-align: var(--navigation-layout-text-align, inherit)`, and sets that
+   variable only for centre/right justification. A left-justified nav nested
+   inside a centred one therefore inherits `center`: the mobile drawer's menu
+   (inside the centred header nav's overlay) and the Shop mega menu nav both
+   came out centred while their submenus stayed left. Give "left" its own value
+   so nesting can't override it. */
+.wp-block-navigation.items-justified-left {
+	--navigation-layout-text-align: start;
+}
+
+
 /* Dedicated Mobile Menu — `is-style-mobile-navigation`
 --------------------------------------------------------------------------- */
 /* The header's mobile navigation block carries `overlayMenu:"always"`, so it is
