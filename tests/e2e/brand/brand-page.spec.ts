@@ -107,7 +107,9 @@ test.describe('Brand page @brand', () => {
     await expect(intro).toBeVisible();
     await expect(intro.locator('p').first()).not.toBeEmpty();
 
-    const awards = page.locator('.kwv-brand-awards');
+    // The pattern holds two copies of the awards block (intro on mobile/tablet,
+    // Brand Links on desktop); only the one for this viewport is visible.
+    const awards = page.locator('.kwv-brand-awards:visible');
     await expect(awards).toHaveAttribute('role', 'group');
     const awardImages = awards.locator('img');
     expect(await awardImages.count()).toBeGreaterThan(0);
@@ -363,7 +365,7 @@ test.describe('Brand showcase — product order and awards @brand', () => {
   // BRAND-TC16 — awards: up to six in a row; more become a slider.
   test('BRAND-TC16 six awards stay a plain row; more than six become a slider with arrows', async ({ page }) => {
     await openBrand(page, SIX_AWARDS_BRAND);
-    const awards = page.locator('.kwv-brand-awards');
+    const awards = page.locator('.kwv-brand-awards:visible');
     test.skip((await awards.count()) === 0, `${SIX_AWARDS_BRAND} has no awards`);
     await expect(awards.locator('img')).toHaveCount(6);
     await expect(awards).not.toHaveClass(/kwv-brand-awards--slider/);
@@ -372,8 +374,9 @@ test.describe('Brand showcase — product order and awards @brand', () => {
     const many = process.env.KWV_MANY_AWARDS_BRAND_SLUG;
     test.skip(!many, 'No brand with more than six awards on this environment (set KWV_MANY_AWARDS_BRAND_SLUG to test the slider).');
     await openBrand(page, many!);
-    await expect(page.locator('.kwv-brand-awards')).toHaveClass(/kwv-brand-awards--slider/);
-    const next = page.getByRole('button', { name: /next awards/i });
+    const manyAwards = page.locator('.kwv-brand-awards:visible');
+    await expect(manyAwards).toHaveClass(/kwv-brand-awards--slider/);
+    const next = manyAwards.getByRole('button', { name: /next awards/i });
     await expect(next).toBeVisible();
     await next.click();
   });
@@ -394,6 +397,15 @@ test.describe('Brand page — phone @brand @responsive', () => {
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  // BRAND-TC17 — on a phone the awards sit under the brand introduction, not
+  // straight under the product thumbnails (Neo, 2026-12-10).
+  test('BRAND-TC17 shows the awards under the brand introduction, not beside the thumbnails', async ({ page }) => {
+    await openBrand(page, BRAND);
+
+    await expect(page.locator('.kwv-brand-intro .kwv-brand-awards')).toBeVisible();
+    await expect(page.locator('.kwv-brand-links .kwv-brand-awards')).toBeHidden();
   });
 });
 

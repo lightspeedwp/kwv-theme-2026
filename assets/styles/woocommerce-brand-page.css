@@ -48,6 +48,20 @@
 	margin-block-start: var(--wp--preset--spacing--40);
 }
 
+/* On desktop the section's awards copy is hidden (core's viewport visibility,
+   `.wp-block-hidden-desktop`), so it doesn't count as content there either.
+   782px is core's default tablet breakpoint, the one that class uses. */
+@media (width > 782px) {
+
+	.kwv-brand-intro:not(:has(> :not(.wp-block-separator, .wp-block-hidden-desktop))) {
+		display: none;
+	}
+
+	.kwv-brand-intro:not(:has(> :not(.wp-block-separator, .wp-block-hidden-desktop))) + .wp-block-group > :first-child {
+		margin-block-start: var(--wp--preset--spacing--40);
+	}
+}
+
 .kwv-brand-awards__item img {
 	display: block;
 	width: auto;
@@ -363,6 +377,18 @@
 }
 
 .kwv-brand-links .kwv-brand-awards__item img {
+	height: clamp(3rem, 4vw, 3.75rem);
+}
+
+/* On mobile and tablet the awards move up under the brand introduction (the
+   pattern shows that copy below the desktop breakpoint only, and hides the
+   Brand Links copy), so they don't stack straight under the product
+   thumbnails. Same compact medals as the Brand Links row, centred. */
+.kwv-brand-intro__awards > .wp-block-group {
+	gap: var(--wp--preset--spacing--10);
+}
+
+.kwv-brand-intro__awards .kwv-brand-awards__item img {
 	height: clamp(3rem, 4vw, 3.75rem);
 }
 
