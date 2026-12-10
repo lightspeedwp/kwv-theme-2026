@@ -131,7 +131,18 @@ export const TEST_MESSAGE = 'E2E test submission (Playwright) - please ignore.';
  *
  * The dedicated age-gate test imports `freshTest` (raw context, no cookie) to
  * observe and assert the gate itself.
+ *
+ * The default `test` also stubs Google tag and ad requests with an empty 204.
+ * Site Kit, Google for WooCommerce and GA Pro load the same tags more than
+ * once, which takes 12-14s and pushes `page.goto` past its `load` timeout.
+ * Stubbing them also stops test traffic reaching the client's real analytics and Ads accounts.
+ * A stub, not an abort: an aborted request logs "Failed to load resource" as a
+ * console error, which the console-error budget would count.
+ * Set KWV_ALLOW_TRACKING=1 to let them through (for example to test the tags).
  */
+export const TRACKING_URL =
+  /^https?:\/\/([^/]+\.)?(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|googleadservices\.com|googlesyndication\.com)\/|^https?:\/\/(www\.)?google\.[a-z.]+\/(ccm|rmkt|pagead)\//;
+
 export const test = base.extend({
   context: async ({ context, baseURL }, use) => {
     if (baseURL) {
@@ -139,6 +150,9 @@ export const test = base.extend({
       await context.addCookies([
         { name: 'age_gate', value: '18', domain: host, path: '/' },
       ]);
+    }
+    if (!process.env.KWV_ALLOW_TRACKING) {
+      await context.route(TRACKING_URL, (route) => route.fulfill({ status: 204, body: '' }));
     }
     await use(context);
   },
