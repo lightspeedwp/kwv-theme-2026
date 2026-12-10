@@ -157,7 +157,7 @@ test.describe('Keyboard journeys @keyboard', () => {
 
   test('KBD-TC6 the brand slider is operable from the keyboard and only the shown product is reachable', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/brand/${BRAND.slug}/`);
+    await page.goto(`/brand/${BRAND.slug}/showcase/`);
     const slider = page.locator('.kwv-brand-slider.swiper');
     test.skip((await slider.count()) === 0, 'No brand slider on this environment (assets/js/brand-slider.js not deployed, or one product).');
 

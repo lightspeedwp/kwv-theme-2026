@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests (E2E tracking stub, 2026-12-10)
+
+- **E2E tests stub Google tag and ad requests.** Site Kit, Google for WooCommerce and GA Pro load the Google tags several times, taking 12-14s, so `page.goto` timed out waiting for `load`. The shared `test` fixture now answers those requests with an empty 204, which also keeps test traffic out of the client's analytics and Ads accounts. Set `KWV_ALLOW_TRACKING=1` to let them through (`tests/e2e/fixtures.ts`).
+- **KBD-TC6 opens the brand showcase.** The brand slider is on `/brand/<slug>/showcase/`, not the brand page, so the test was always skipped (`tests/e2e/global/keyboard.spec.ts`).
+
 ### Fixed (mobile menu alignment, 2026-12-10)
 
 - **Mobile menu items are left-aligned again.** The drawer's menu is set to left, but it sits inside the centred header nav's overlay and inherited `center` through core 7.2's `--navigation-layout-text-align`, so the top-level items were centred over left-aligned submenus. Every left-justified navigation now sets the variable to `start` itself (`assets/styles/core-navigation.css`), which also covers the Shop mega menu and any future nested nav.

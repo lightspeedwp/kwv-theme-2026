@@ -26,6 +26,8 @@ cp .env.example .env   # then fill values (never commit .env)
 
 Tests run in the installed **Google Chrome** (`channel: 'chrome'`), not Playwright's bundled Chromium. The bundled build stops painting frames after a Gravity Forms validation error, so form tests time out. Install Chrome, or set `KWV_BROWSER_CHANNEL` (for example `chromium`) to override.
 
+Google tag and ad requests (Tag Manager, GA4, Ads, DoubleClick) are stubbed with an empty response in every test context. The site loads the same tags several times, which slows `page.goto` past its timeout, and test traffic would otherwise reach the client's real analytics. Set `KWV_ALLOW_TRACKING=1` to let them through.
+
 ## Run
 
 ```bash
