@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (home page menus, 2026-12-10)
+
+- **Home page carousel arrows no longer show through an open menu.** On the home page hero the header is `z-index: 3`, so the mobile menu overlay and the mega menu panels inside it were capped at 3, and the brand carousel arrows (`z-index: 10`) painted over the open mobile menu. The header is now lifted while the mobile menu or a mega menu is open (`assets/styles/carousel-block.css`). Other pages use the sticky header and were not affected.
+
 ### Changed (brand showcase feedback, 2026-12-10)
 
 - **Brand awards sit under the brand introduction on mobile and tablet.** On narrow screens the awards row stacked straight under the product thumbnails and read as a second slider. The showcase pattern (`patterns/woo-brand-archive.php`) now holds two copies of the Brand Awards block, switched with core's viewport visibility: one under the introduction for mobile and tablet (782px and below), and the one in the Brand Links column for desktop. The intro copy uses the same compact, centred medals as the desktop row (`assets/styles/woocommerce-brand-page.css`), and an intro holding only the hidden awards still collapses on desktop. E2E: awards selectors are scoped to the visible copy (`BRAND-TC2`, `BRAND-TC16`), and new case `BRAND-TC17` checks the phone placement.

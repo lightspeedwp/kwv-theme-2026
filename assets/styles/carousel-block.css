@@ -169,6 +169,20 @@
 }
 
 /*
+ * z-index:3 above makes the header a stacking context, so everything inside it
+ * is capped at 3 page-wide — including the mobile menu overlay (position:fixed,
+ * z-index 100000) and the mega menu panels. Positioned content further down the
+ * page then paints over an open menu: the brand marquee arrows (z-index 10)
+ * showed through the mobile menu. Lift the header while either menu is open.
+ */
+.wp-block-group.kwv-hero-carousel > .is-style-header-transparent:has(
+	.wp-block-navigation__responsive-container.is-menu-open,
+	.wp-block-ollie-mega-menu__toggle[aria-expanded="true"]
+) {
+	z-index: 100000;
+}
+
+/*
  * Guarantee a dark ground under the header regardless of which slide is showing,
  * so the light nav/logo never washes out mid-transition. Sits above the slides
  * but below the header.
