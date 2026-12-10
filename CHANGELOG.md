@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (mobile menu alignment, 2026-12-10)
+
+- **Mobile menu items are left-aligned again.** The drawer's menu is set to left, but it sits inside the centred header nav's overlay and inherited `center` through core 7.2's `--navigation-layout-text-align`, so the top-level items were centred over left-aligned submenus. Every left-justified navigation now sets the variable to `start` itself (`assets/styles/core-navigation.css`), which also covers the Shop mega menu and any future nested nav.
+
 ### Fixed (mega menu alignment, 2026-12-10)
 
 - **Shop mega menu first-level links are left-aligned again.** Since WordPress 7.2, core aligns vertical navigation blocks through `--navigation-layout-text-align`, which the centred main navigation sets and the nested mega menu nav inherited, so "All Wines", "All Spirits" and the rest were centred while the deeper columns stayed left-aligned. The Mega Menu Nav block style now resets the variable to `start` (`styles/blocks/navigation/mega-menu-nav.json`).
