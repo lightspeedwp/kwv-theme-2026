@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Tests (product awards E2E, 2026-12-17)
+
+- **BRAND-TC17 and BRAND-TC18 use KWV 15 Year Old Brandy (8396).** The awards were moved there from the gift pack (183911) on dev (`tests/e2e/brand/brand-page.spec.ts`).
+
 ### Fixed (product awards on desktop, 2026-12-17)
 
 - **Product awards were missing on desktop.** The Brand Links copy is built from the slide's markup and kept the `kwv-brand-slide__awards` class, which the desktop rule hides. The script now drops that class from the copy, and the rule is scoped to `.kwv-brand-slide`.
