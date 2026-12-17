@@ -397,7 +397,8 @@
 
 @media (width > 782px) {
 
-	.kwv-brand-slider-js .kwv-brand-slide__awards {
+	/* Scoped to the slide: the Brand Links copy is made from the same markup. */
+	.kwv-brand-slider-js .kwv-brand-slide .kwv-brand-slide__awards {
 		display: none;
 	}
 }
