@@ -25,9 +25,9 @@ const ORDERED_BRAND = process.env.KWV_ORDERED_BRAND_SLUG ?? 'bug';
 // A brand whose first product on the showcase has exactly six awards: the most
 // that stay a plain row. Awards are per product (Dec 2026).
 const SIX_AWARDS_BRAND = process.env.KWV_SIX_AWARDS_BRAND_SLUG ?? '1792';
-// KWV 15 Year Old Brandy Gift Pack: the KWV Brandy awards were moved onto it
-// on dev on 17 Dec 2026 (three images).
-const AWARDS_PRODUCT = process.env.KWV_AWARDS_PRODUCT_ID ?? '183911';
+// KWV 15 Year Old Brandy: the KWV Brandy awards were moved onto it on dev on
+// 17 Dec 2026 (three images).
+const AWARDS_PRODUCT = process.env.KWV_AWARDS_PRODUCT_ID ?? '8396';
 
 
 const slider = (page: Page) => page.locator('.kwv-brand-slider');
