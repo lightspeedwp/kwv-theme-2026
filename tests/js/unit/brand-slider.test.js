@@ -560,6 +560,12 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 				expect( linksHost().getAttribute( 'data-product' ) ).toBe(
 					'post-101'
 				);
+				// Not the slide's class, which the stylesheet hides on desktop.
+				expect(
+					linksHost().firstElementChild.classList.contains(
+						'kwv-brand-slide__awards'
+					)
+				).toBe( false );
 			} );
 
 			it( 'follows the slider, and empties for a product without awards', async () => {

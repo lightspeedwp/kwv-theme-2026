@@ -369,6 +369,10 @@ test.describe('Brand showcase — product order and awards @brand', () => {
 
     const links = page.locator('.kwv-brand-links__awards .kwv-brand-awards');
     await expect(links).toBeVisible();
+    // Just above the divider in the Brand Links column.
+    const divider = page.locator('.kwv-brand-links .wp-block-separator');
+    const l = await box(links);
+    expect(l.y + l.height).toBeLessThanOrEqual((await box(divider)).y + 1);
     await expect(links).toHaveAttribute('role', 'group');
     expect(await links.locator('img').count()).toBeGreaterThan(0);
     // The slide's own copy is the mobile one.

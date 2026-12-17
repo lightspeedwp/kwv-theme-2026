@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (product awards on desktop, 2026-12-17)
+
+- **Product awards were missing on desktop.** The Brand Links copy is built from the slide's markup and kept the `kwv-brand-slide__awards` class, which the desktop rule hides. The script now drops that class from the copy, and the rule is scoped to `.kwv-brand-slide`.
+
 ### Changed (product awards, Neo 2026-12-17)
 
 - **Awards are per product on the brand showcase.** The Brand Product Slide part now holds the `kwv/brand-awards` block (now "Product Awards", needs KWV Enhancements with the product awards field) under Product Detail, above the price, so on mobile and tablet the awards of the product on screen sit there. On desktop they stay in the Brand Links column: `brand-slider.js` copies the current product's awards into the new empty `.kwv-brand-links__awards` group as the slider moves, and the slide's own copy is hidden above 782px. Without JavaScript the slide's copy shows at every size. The awards copy under the brand introduction is removed (`patterns/woo-brand-archive.php`, `parts/brand-product-slide.html`, `assets/js/brand-slider.js`, `assets/styles/woocommerce-brand-page.css`).

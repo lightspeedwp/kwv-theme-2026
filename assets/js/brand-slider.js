@@ -233,6 +233,9 @@
 		host.innerHTML = awardsByProduct[ key ] || '';
 
 		if ( host.firstElementChild ) {
+			// It is the Brand Links copy now, not the slide's (whose class the
+			// stylesheet hides on desktop).
+			host.firstElementChild.classList.remove( 'kwv-brand-slide__awards' );
 			host.kwvAwardsSwiper = initAwards( host.firstElementChild );
 		}
 	}
