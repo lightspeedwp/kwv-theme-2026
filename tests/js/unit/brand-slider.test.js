@@ -31,6 +31,7 @@ class FakeSwiper {
 		this.activeIndex = 0;
 		this.realIndex = 0;
 		this.slideToLoop = vi.fn( ( index ) => this.go( index ) );
+		this.destroy = vi.fn();
 		instances.push( this );
 		if ( options.on && options.on.afterInit ) {
 			options.on.afterInit( this );
@@ -71,7 +72,10 @@ async function setup( {
 			);
 		}
 	} );
-	const row = document.querySelector( '.kwv-brand-awards > .wp-block-group' );
+	// The first product's own awards row.
+	const row = document.querySelector(
+		'.kwv-brand-slide__awards > .wp-block-group'
+	);
 	while ( row.children.length > awards ) {
 		row.lastElementChild.remove();
 	}
@@ -459,16 +463,22 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 	} );
 
 	describe( 'awards row', () => {
-		const awardsSwiper = () =>
-			instances.find( ( s ) =>
-				s.el.classList.contains( 'kwv-brand-awards__viewport' )
+		const ownAwards = () =>
+			document.querySelector( '.post-101 .kwv-brand-awards' );
+		const linksHost = () =>
+			document.querySelector( '.kwv-brand-links__awards' );
+		const awardsSwiper = ( within ) =>
+			instances.find(
+				( s ) =>
+					s.el.classList.contains( 'kwv-brand-awards__viewport' ) &&
+					within.contains( s.el )
 			);
 
 		it( 'leaves six or fewer awards as a plain row', async () => {
 			await setup( { awards: 6 } );
 
-			const host = document.querySelector( '.kwv-brand-awards' );
-			expect( awardsSwiper() ).toBeUndefined();
+			const host = ownAwards();
+			expect( awardsSwiper( host ) ).toBeUndefined();
 			expect(
 				host.classList.contains( 'kwv-brand-awards--slider' )
 			).toBe( false );
@@ -478,8 +488,8 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 		it( 'turns more than six awards into a slider between two arrows', async () => {
 			await setup( { awards: 7 } );
 
-			const host = document.querySelector( '.kwv-brand-awards' );
-			const swiper = awardsSwiper();
+			const host = ownAwards();
+			const swiper = awardsSwiper( host );
 			const [ prev, viewport, next ] = host.children;
 
 			expect(
@@ -510,6 +520,7 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 				spaceBetween: 8,
 				speed: 450,
 				watchOverflow: true,
+				nested: true,
 				navigation: { prevEl: prev, nextEl: next },
 				a11y: { enabled: false },
 			} );
@@ -519,13 +530,90 @@ describe.skipIf( ! PRESENT )( 'brand-slider', () => {
 			vi.stubGlobal( 'matchMedia', mediaQuery( true ).matchMedia );
 			await setup( { awards: 10 } );
 
-			expect( awardsSwiper().options.speed ).toBe( 0 );
+			expect( awardsSwiper( ownAwards() ).options.speed ).toBe( 0 );
 		} );
 
 		it( 'works on a page with a single product', async () => {
 			await setup( { slides: 1, awards: 50 } );
 
-			expect( awardsSwiper().slides ).toHaveLength( 50 );
+			expect( awardsSwiper( ownAwards() ).slides ).toHaveLength( 50 );
+			expect( awardsSwiper( linksHost() ).slides ).toHaveLength( 50 );
+		} );
+
+		describe( 'Brand Links copy of the product on screen', () => {
+			const images = () =>
+				Array.from( linksHost().querySelectorAll( 'img' ) ).map(
+					( img ) => img.getAttribute( 'src' )
+				);
+
+			it( "shows the first product's awards on load", async () => {
+				await setup();
+
+				expect( images() ).toEqual( [
+					'/wp-content/uploads/award-1.png',
+					'/wp-content/uploads/award-2.png',
+					'/wp-content/uploads/award-3.png',
+				] );
+				expect(
+					linksHost().firstElementChild.getAttribute( 'aria-label' )
+				).toBe( 'Awards and accolades' );
+				expect( linksHost().getAttribute( 'data-product' ) ).toBe(
+					'post-101'
+				);
+			} );
+
+			it( 'follows the slider, and empties for a product without awards', async () => {
+				const { main } = await setup();
+
+				main.go( 1 );
+				expect( images() ).toEqual( [
+					'/wp-content/uploads/award-pink.png',
+				] );
+
+				main.go( 2 );
+				expect( linksHost().innerHTML ).toBe( '' );
+				expect( linksHost().getAttribute( 'data-product' ) ).toBe(
+					'post-103'
+				);
+			} );
+
+			it( "copies the plain row, not the slide's slider markup, and rebuilds its own slider", async () => {
+				const { main } = await setup( { awards: 8 } );
+
+				const first = awardsSwiper( linksHost() );
+				expect( first.slides ).toHaveLength( 8 );
+				expect(
+					linksHost().querySelectorAll( '.kwv-brand-awards__arrow' )
+				).toHaveLength( 2 );
+
+				main.go( 1 );
+				expect( first.destroy ).toHaveBeenCalledWith( true, true );
+				expect(
+					linksHost().querySelector( '.kwv-brand-awards--slider' )
+				).toBeNull();
+
+				main.go( 0 );
+				expect( awardsSwiper( linksHost() ) ).not.toBe( first );
+				expect(
+					linksHost().querySelectorAll( '.kwv-brand-awards__arrow' )
+				).toHaveLength( 2 );
+			} );
+
+			it( 'does nothing when the product on screen has not changed', async () => {
+				const { main } = await setup();
+				const before = linksHost().firstElementChild;
+
+				main.go( 0 );
+				expect( linksHost().firstElementChild ).toBe( before );
+			} );
+
+			it( 'is skipped on a page without the Brand Links holder', async () => {
+				render( fixture( 'brand-slider.html' ) );
+				linksHost().remove();
+				await loadScript( SCRIPT );
+
+				expect( document.querySelector( '[data-product]' ) ).toBeNull();
+			} );
 		} );
 	} );
 

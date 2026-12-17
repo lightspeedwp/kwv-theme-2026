@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (product awards, Neo 2026-12-17)
+
+- **Awards are per product on the brand showcase.** The Brand Product Slide part now holds the `kwv/brand-awards` block (now "Product Awards", needs KWV Enhancements with the product awards field) under Product Detail, above the price, so on mobile and tablet the awards of the product on screen sit there. On desktop they stay in the Brand Links column: `brand-slider.js` copies the current product's awards into the new empty `.kwv-brand-links__awards` group as the slider moves, and the slide's own copy is hidden above 782px. Without JavaScript the slide's copy shows at every size. The awards copy under the brand introduction is removed (`patterns/woo-brand-archive.php`, `parts/brand-product-slide.html`, `assets/js/brand-slider.js`, `assets/styles/woocommerce-brand-page.css`).
+- A slide's own awards slider (more than six) is a nested Swiper, so swiping it doesn't move the products.
+- Tests: unit tests for the Brand Links copy (`tests/js/unit/brand-slider.test.js`); E2E BRAND-TC17 (phone placement) and BRAND-TC18 (desktop copy) use product 183911 (`KWV_AWARDS_PRODUCT_ID`).
+
 ### Tests (E2E tracking stub, 2026-12-10)
 
 - **E2E tests stub Google tag and ad requests.** Site Kit, Google for WooCommerce and GA Pro load the Google tags several times, taking 12-14s, so `page.goto` timed out waiting for `load`. The shared `test` fixture now answers those requests with an empty 204, which also keeps test traffic out of the client's analytics and Ads accounts. Set `KWV_ALLOW_TRACKING=1` to let them through (`tests/e2e/fixtures.ts`).
