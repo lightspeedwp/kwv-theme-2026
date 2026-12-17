@@ -2,7 +2,7 @@
 /**
  * Title: Brand Archive
  * Slug: kwv/woo-brand-archive
- * Description: Brand showcase (/brand/…/showcase/; the home page brand carousels and every product link here) — the per-brand banner hero, the brand logo and introduction from the Brand's fields, a "Back to Home" link, a one-product-at-a-time slider of the brand's products (each slide is the editable "Brand Product Slide" template part), thumbnails, the brand's awards, social icons and website link, and a "Continue to Shop" button (hidden while a product that isn't sold online is on screen). Fields left blank on the Brand are not shown.
+ * Description: Brand showcase (/brand/…/showcase/; the home page brand carousels and every product link here) — the per-brand banner hero, the brand logo and introduction from the Brand's fields, a "Back to Home" link, a one-product-at-a-time slider of the brand's products (each slide is the editable "Brand Product Slide" template part), thumbnails, the awards of the product on screen (from the product's own Awards field: in the slide on mobile and tablet, beside the brand links on desktop), social icons and website link, and a "Continue to Shop" button (hidden while a product that isn't sold online is on screen). Fields left blank on the Brand are not shown.
  * Categories: kwv/woocommerce
  * Keywords: brand, archive, slider, products, awards, woocommerce
  * Template Types: brand-showcase
@@ -25,8 +25,6 @@
 <!-- wp:paragraph {"metadata":{"name":"Brand Introduction","bindings":{"content":{"source":"kwv/brand","args":{"key":"intro"}}}},"fontSize":"200"} -->
 <p class="has-200-font-size"><?php esc_html_e( 'The brand introduction appears here. It is entered on the Brand under Products → Brands.', 'kwv' ); ?></p>
 <!-- /wp:paragraph -->
-
-<!-- wp:kwv/brand-awards {"metadata":{"name":"Brand Awards (mobile and tablet)","blockVisibility":{"viewport":{"desktop":false}}},"className":"kwv-brand-intro__awards"} /-->
 
 <!-- wp:separator {"align":"wide","className":"is-style-separator-thin kwv-rule-brand"} -->
 <hr class="wp-block-separator alignwide has-alpha-channel-opacity is-style-separator-thin kwv-rule-brand"/>
@@ -58,7 +56,9 @@
 <!-- /wp:column -->
 
 <!-- wp:column {"width":"50%","metadata":{"name":"Brand Links"},"className":"kwv-brand-links","style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
-<div class="wp-block-column kwv-brand-links" style="flex-basis:50%"><!-- wp:kwv/brand-awards {"metadata":{"name":"Brand Awards (desktop)","blockVisibility":{"viewport":{"mobile":false,"tablet":false}}},"className":"kwv-brand-links__awards"} /-->
+<div class="wp-block-column kwv-brand-links" style="flex-basis:50%"><!-- wp:group {"metadata":{"name":"Product Awards (filled automatically on desktop)"},"className":"kwv-brand-links__awards","layout":{"type":"default"}} -->
+<div class="wp-block-group kwv-brand-links__awards"></div>
+<!-- /wp:group -->
 
 <!-- wp:separator {"className":"is-style-separator-thin kwv-rule-brand"} -->
 <hr class="wp-block-separator has-alpha-channel-opacity is-style-separator-thin kwv-rule-brand"/>

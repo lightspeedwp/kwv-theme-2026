@@ -9,7 +9,8 @@ import type { Locator, Page } from '@playwright/test';
  * Content:  KWV Enhancements → modules/brands.php (Brand Page Content fields)
  *
  * Two brands drive the run (override per environment):
- *   KWV_BRAND_SLUG        a brand WITH content (intro, awards, socials) and 2+ products.
+ *   KWV_BRAND_SLUG        a brand WITH content (intro, socials) and 2+ products.
+ *   KWV_AWARDS_PRODUCT_ID a product of KWV_BRAND_SLUG with award images (product field).
  *   KWV_EMPTY_BRAND_SLUG  a brand with NO brand content entered (any product count).
  *
  * Read-only apart from BRAND-TC7, which adds one product to a fresh guest cart.
@@ -21,8 +22,12 @@ const EMPTY_BRAND = process.env.KWV_EMPTY_BRAND_SLUG ?? 'kwv-van-der-hum';
 const SHOWCASE_ONLY_BRAND = SHOWCASE_ONLY.brand;
 // A brand with a "Products shown first" list (term meta kwv_brand_product_order).
 const ORDERED_BRAND = process.env.KWV_ORDERED_BRAND_SLUG ?? 'bug';
-// A brand with exactly six awards: the most that stay a plain row.
+// A brand whose first product on the showcase has exactly six awards: the most
+// that stay a plain row. Awards are per product (Dec 2026).
 const SIX_AWARDS_BRAND = process.env.KWV_SIX_AWARDS_BRAND_SLUG ?? '1792';
+// KWV 15 Year Old Brandy Gift Pack: the KWV Brandy awards were moved onto it
+// on dev on 17 Dec 2026 (three images).
+const AWARDS_PRODUCT = process.env.KWV_AWARDS_PRODUCT_ID ?? '183911';
 
 
 const slider = (page: Page) => page.locator('.kwv-brand-slider');
@@ -100,20 +105,14 @@ test.describe('Brand page @brand', () => {
   });
 
   // BRAND-TC2 — brand content from the Brand's fields.
-  test('BRAND-TC2 shows the brand introduction, awards and social links entered on the brand', async ({ page }) => {
+  test('BRAND-TC2 shows the brand introduction and social links entered on the brand', async ({ page }) => {
     await openBrand(page, BRAND);
 
     const intro = page.locator('.kwv-brand-intro');
     await expect(intro).toBeVisible();
     await expect(intro.locator('p').first()).not.toBeEmpty();
-
-    // The pattern holds two copies of the awards block (intro on mobile/tablet,
-    // Brand Links on desktop); only the one for this viewport is visible.
-    const awards = page.locator('.kwv-brand-awards:visible');
-    await expect(awards).toHaveAttribute('role', 'group');
-    const awardImages = awards.locator('img');
-    expect(await awardImages.count()).toBeGreaterThan(0);
-    expect(await awardImages.count()).toBeLessThanOrEqual(100);
+    // Awards are no longer brand content.
+    await expect(intro.locator('.kwv-brand-awards')).toHaveCount(0);
 
     // Every social icon that renders has a real https link that opens in a new tab.
     const socials = page.locator('.kwv-brand-links .wp-social-link a');
@@ -125,11 +124,10 @@ test.describe('Brand page @brand', () => {
   });
 
   // BRAND-TC3 — a blank field is not shown; an empty intro takes its divider with it.
-  test('BRAND-TC3 a brand with no content hides the intro section, awards, socials and website link', async ({ page }) => {
+  test('BRAND-TC3 a brand with no content hides the intro section, socials and website link', async ({ page }) => {
     await openBrand(page, EMPTY_BRAND);
 
     await expect(page.locator('.kwv-brand-intro')).toBeHidden();
-    await expect(page.locator('.kwv-brand-awards')).toHaveCount(0);
     await expect(page.locator('.kwv-brand-links .wp-social-link')).toHaveCount(0);
     await expect(page.locator('.kwv-brand-links .is-style-text-link')).toHaveCount(0);
     // The editor placeholder copy never reaches the front end.
@@ -362,6 +360,21 @@ test.describe('Brand showcase — product order and awards @brand', () => {
     expect(order.slice(0, present.length)).toEqual(present);
   });
 
+  // BRAND-TC18 — awards are the product's own; on desktop they sit in the
+  // Brand Links column and follow the product on screen.
+  test('BRAND-TC18 desktop shows the awards of the product on screen beside the brand links', async ({ page }) => {
+    await page.goto(`/brand/${BRAND}/showcase/#product-${AWARDS_PRODUCT}`);
+    await waitForSlider(page);
+    await expect(activeSlide(page)).toHaveClass(new RegExp(`\\bpost-${AWARDS_PRODUCT}\\b`));
+
+    const links = page.locator('.kwv-brand-links__awards .kwv-brand-awards');
+    await expect(links).toBeVisible();
+    await expect(links).toHaveAttribute('role', 'group');
+    expect(await links.locator('img').count()).toBeGreaterThan(0);
+    // The slide's own copy is the mobile one.
+    await expect(activeSlide(page).locator('.kwv-brand-slide__awards')).toBeHidden();
+  });
+
   // BRAND-TC16 — awards: up to six in a row; more become a slider.
   test('BRAND-TC16 six awards stay a plain row; more than six become a slider with arrows', async ({ page }) => {
     await openBrand(page, SIX_AWARDS_BRAND);
@@ -399,13 +412,28 @@ test.describe('Brand page — phone @brand @responsive', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  // BRAND-TC17 — on a phone the awards sit under the brand introduction, not
-  // straight under the product thumbnails (Neo, 2026-12-10).
-  test('BRAND-TC17 shows the awards under the brand introduction, not beside the thumbnails', async ({ page }) => {
-    await openBrand(page, BRAND);
+  // BRAND-TC17 — on a phone the product's awards sit under Product Detail,
+  // above the price (Neo, 2026-12-17; was under the brand introduction).
+  test('BRAND-TC17 phone shows the product\'s awards under the product detail, above the price', async ({ page }) => {
+    await page.goto(`/brand/${BRAND}/showcase/#product-${AWARDS_PRODUCT}`);
+    await waitForSlider(page);
 
-    await expect(page.locator('.kwv-brand-intro .kwv-brand-awards')).toBeVisible();
-    await expect(page.locator('.kwv-brand-links .kwv-brand-awards')).toBeHidden();
+    const slide = activeSlide(page);
+    const awards = slide.locator('.kwv-brand-slide__awards');
+    await expect(awards).toBeVisible();
+    expect(await awards.locator('img').count()).toBeGreaterThan(0);
+    await expect(page.locator('.kwv-brand-links__awards')).toBeHidden();
+
+    const awardsBox = await box(awards);
+    const purchase = slide.locator('.kwv-brand-slide__purchase');
+    if (await purchase.count()) {
+      expect(awardsBox.y + awardsBox.height).toBeLessThanOrEqual((await box(purchase)).y + 1);
+    }
+    const details = slide.locator('.kwv-brand-slide__details');
+    if (await details.isVisible()) {
+      const d = await box(details);
+      expect(d.y + d.height).toBeLessThanOrEqual(awardsBox.y + 1);
+    }
   });
 });
 

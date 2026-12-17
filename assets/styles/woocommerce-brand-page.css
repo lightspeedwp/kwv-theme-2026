@@ -34,7 +34,7 @@
 	margin: 0;
 }
 
-/* Nothing entered on the brand (no logo, introduction or awards — each of
+/* Nothing entered on the brand (no logo or introduction — each of
    those blocks renders nothing when its field is blank): drop the whole
    section, so its gold divider doesn't hang under the breadcrumbs on its own. */
 .kwv-brand-intro:not(:has(> :not(.wp-block-separator))) {
@@ -46,20 +46,6 @@
    is an inline 0, so the gap goes on its first child). */
 .kwv-brand-intro:not(:has(> :not(.wp-block-separator))) + .wp-block-group > :first-child {
 	margin-block-start: var(--wp--preset--spacing--40);
-}
-
-/* On desktop the section's awards copy is hidden (core's viewport visibility,
-   `.wp-block-hidden-desktop`), so it doesn't count as content there either.
-   782px is core's default tablet breakpoint, the one that class uses. */
-@media (width > 782px) {
-
-	.kwv-brand-intro:not(:has(> :not(.wp-block-separator, .wp-block-hidden-desktop))) {
-		display: none;
-	}
-
-	.kwv-brand-intro:not(:has(> :not(.wp-block-separator, .wp-block-hidden-desktop))) + .wp-block-group > :first-child {
-		margin-block-start: var(--wp--preset--spacing--40);
-	}
 }
 
 .kwv-brand-awards__item img {
@@ -380,16 +366,40 @@
 	height: clamp(3rem, 4vw, 3.75rem);
 }
 
-/* On mobile and tablet the awards move up under the brand introduction (the
-   pattern shows that copy below the desktop breakpoint only, and hides the
-   Brand Links copy), so they don't stack straight under the product
-   thumbnails. Same compact medals as the Brand Links row, centred. */
-.kwv-brand-intro__awards > .wp-block-group {
+/* --- Product awards ---------------------------------------------------
+   Awards belong to each product. Every slide carries its product's awards
+   (kwv/brand-awards in the slide part, under Product Detail, above the price);
+   brand-slider.js copies the awards of the product on screen into the Brand
+   Links column (.kwv-brand-links__awards). Below 782px (core stacks the
+   columns there) the slide's own copy shows; above it, the Brand Links copy.
+   Without the script (no `kwv-brand-slider-js` class) the slide's copy shows
+   at every size. Same compact medals as the Brand Links row, left-aligned
+   with the product details. */
+.kwv-brand-slide__awards > .wp-block-group {
+	justify-content: flex-start;
 	gap: var(--wp--preset--spacing--10);
 }
 
-.kwv-brand-intro__awards .kwv-brand-awards__item img {
+.kwv-brand-slide__awards .kwv-brand-awards__item img {
 	height: clamp(3rem, 4vw, 3.75rem);
+}
+
+.kwv-brand-links__awards:empty {
+	display: none;
+}
+
+@media (width <= 782px) {
+
+	.kwv-brand-links__awards {
+		display: none;
+	}
+}
+
+@media (width > 782px) {
+
+	.kwv-brand-slider-js .kwv-brand-slide__awards {
+		display: none;
+	}
 }
 
 /* --- Awards slider (more than six awards; created by brand-slider.js) ---- */

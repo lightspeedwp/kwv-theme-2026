@@ -19,8 +19,12 @@
  *   is not sold online (its slide carries the KWV Enhancements plugin's
  *   "Product Not Available Online" note in place of Add to Cart).
  *
- * The brand's awards row (the plugin's kwv/brand-awards block) becomes a
- * slider of its own, with arrows, when it has more awards than fit in a row.
+ * Each slide carries its product's awards (the plugin's kwv/brand-awards
+ * block, under Product Detail). The awards of the product on screen are also
+ * copied into the Brand Links column (`.kwv-brand-links__awards`); the
+ * stylesheet shows that copy on desktop and the slide's own copy below it.
+ * An awards row becomes a slider of its own, with arrows, when it has more
+ * awards than fit in a row.
  *
  * Swiper (full bundle, from the Carousel Block plugin) is a declared dependency;
  * without it, or without JavaScript, the products stay a stacked list. Markup
@@ -38,6 +42,11 @@
 
 	// More awards than this become a slider.
 	var AWARDS_PER_ROW = 6;
+
+	// Each product's awards markup as the plugin rendered it, keyed by the
+	// `post-{ID}` class WooCommerce puts on the slide. Read before any awards
+	// row is turned into a slider, so the copy starts from clean markup.
+	var awardsByProduct = {};
 
 	var CHEVRON =
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 48" width="24" height="48" fill="none" aria-hidden="true" focusable="false">' +
@@ -172,6 +181,63 @@
 	}
 
 	/**
+	 * The `post-{ID}` class of a product slide.
+	 *
+	 * @param {Element|undefined} slide A product list item.
+	 * @return {string} The class, or an empty string.
+	 */
+	function productKey( slide ) {
+		var match = slide
+			? /(?:^|\s)(post-\d+)(?:\s|$)/.exec( slide.className )
+			: null;
+		return match ? match[ 1 ] : '';
+	}
+
+	/**
+	 * Remember each slide's awards markup.
+	 *
+	 * @param {Element[]} slides The product list items.
+	 */
+	function collectAwards( slides ) {
+		slides.forEach( function ( slide ) {
+			var own = slide.querySelector( '.kwv-brand-awards' );
+			var key = productKey( slide );
+			if ( own && key ) {
+				awardsByProduct[ key ] = own.outerHTML;
+			}
+		} );
+	}
+
+	/**
+	 * Show the awards of the product on screen in the Brand Links column.
+	 *
+	 * The copy is rebuilt from the stored markup (an empty column when the
+	 * product has no awards); a long row becomes its own awards slider.
+	 *
+	 * @param {Element|undefined} slide The product on screen.
+	 */
+	function syncAwards( slide ) {
+		var host = document.querySelector( '.kwv-brand-links__awards' );
+		var key = productKey( slide );
+
+		if ( ! host || host.getAttribute( 'data-product' ) === key ) {
+			return;
+		}
+
+		if ( host.kwvAwardsSwiper ) {
+			host.kwvAwardsSwiper.destroy( true, true );
+			host.kwvAwardsSwiper = null;
+		}
+
+		host.setAttribute( 'data-product', key );
+		host.innerHTML = awardsByProduct[ key ] || '';
+
+		if ( host.firstElementChild ) {
+			host.kwvAwardsSwiper = initAwards( host.firstElementChild );
+		}
+	}
+
+	/**
 	 * The slide a `#product-{ID}` hash asks for.
 	 *
 	 * @param {Element[]} slides The product list items.
@@ -237,10 +303,13 @@
 
 		var requested = requestedIndex( slides, window.location.hash );
 
+		collectAwards( slides );
+
 		// A single product needs no slider: leave it as it is.
 		if ( slides.length < 2 ) {
 			root.classList.add( 'kwv-brand-slider--single' );
 			syncShopLink( slides[ 0 ] );
+			syncAwards( slides[ 0 ] );
 			if ( requested > -1 ) {
 				scrollToSlider( root );
 			}
@@ -317,11 +386,13 @@
 					syncInert( swiper );
 					syncCurrentThumb( swiper, strip );
 					syncShopLink( swiper.slides[ swiper.activeIndex ] );
+					syncAwards( swiper.slides[ swiper.activeIndex ] );
 				},
 				slideChange( swiper ) {
 					syncInert( swiper );
 					syncCurrentThumb( swiper, strip );
 					syncShopLink( swiper.slides[ swiper.activeIndex ] );
+					syncAwards( swiper.slides[ swiper.activeIndex ] );
 				},
 				// Loop mode moves slides around and shifts activeIndex with them.
 				loopFix( swiper ) {
@@ -362,13 +433,14 @@
 	 * worth of awards. A short row is left as it is.
 	 *
 	 * @param {Element} host The `.kwv-brand-awards` block.
+	 * @return {Object|null} The awards Swiper, or null for a short row.
 	 */
 	function initAwards( host ) {
 		var row = host.querySelector( ':scope > .wp-block-group' );
 		var items = row ? Array.prototype.slice.call( row.children ) : [];
 
 		if ( items.length <= AWARDS_PER_ROW ) {
-			return;
+			return null;
 		}
 
 		var viewport = document.createElement( 'div' );
@@ -394,13 +466,15 @@
 			item.classList.add( 'swiper-slide' );
 		} );
 
-		// Swiper wires itself to the markup; nothing else needs the instance.
-		new window.Swiper( viewport, {
+		return new window.Swiper( viewport, {
 			slidesPerView: 'auto',
 			slidesPerGroupAuto: true,
 			spaceBetween: 8,
 			speed: reducedMotion.matches ? 0 : 450,
 			watchOverflow: true,
+			// A slide's own awards row sits inside the product slider: swiping
+			// the awards must not also move the products.
+			nested: true,
 			navigation: { prevEl: prev, nextEl: next },
 			// The block is already a labelled group of labelled images.
 			a11y: { enabled: false },
@@ -418,9 +492,17 @@
 		}
 
 		Array.prototype.forEach.call( document.querySelectorAll( '.kwv-brand-slider' ), init );
+		// Each slide's own awards row (the Brand Links copy is set up by
+		// syncAwards as the product on screen changes).
 		Array.prototype.forEach.call(
-			document.querySelectorAll( '.kwv-brand-awards' ),
-			initAwards
+			document.querySelectorAll(
+				'.kwv-brand-awards:not(.kwv-brand-awards--slider)'
+			),
+			function ( host ) {
+				if ( ! host.closest( '.kwv-brand-links__awards' ) ) {
+					initAwards( host );
+				}
+			}
 		);
 	}
 
